@@ -172,3 +172,96 @@ def test_php10_cardinality_and_overconstrained_unsat_3sat_fast_routing():
     assert r_unsat.perspective == "Perspective1"
     assert r_unsat.elapsed_ms < 500.0
 
+
+def test_use_calibrator_false_is_side_effect_free_and_radial_solve_explore():
+    from algosolve import DEFAULT_RUNTIME_CALIBRATOR, radial_solve
+
+    before = DEFAULT_RUNTIME_CALIBRATOR.summary()["total_updates"]
+    spec = _make_random_3sat(40, 3.2, seed=77)
+    res = radial_solve(spec, allow_boundary_lift=False, use_calibrator=False, explore=False, seed=77)
+    assert res.status == "SAT" and res.verified
+    after = DEFAULT_RUNTIME_CALIBRATOR.summary()["total_updates"]
+    assert after == before
+
+
+def test_non_finite_inputs_cannot_poison_calibrator():
+    cal = InvariantRuntimeCalibrator(min_obs_for_calibration=2)
+    bad_shell = RadialShellTelemetry(
+        origin_var=1,
+        n_nodes=50,
+        n_constraints=200,
+        area_to_volume_ratios=[1.0, float("nan"), float("inf"), 0.5],
+        max_expansion_ratio=float("inf"),
+        curvature_regime="HYPERBOLIC_EXPANDER_SHELL",
+        avg_clause_len=float("nan"),
+        clause_var_ratio=float("inf"),
+    )
+    phi = extract_routing_features(bad_shell)
+    assert np.all(np.isfinite(phi))
+
+    # Inf and NaN elapsed_ms must be safely ignored without poisoning A/b
+    cal.observe("Perspective1", bad_shell, float("inf"), solved=True)
+    cal.observe("Perspective1", bad_shell, float("nan"), solved=False, invariant_ids=["bad"])
+    assert cal.summary()["total_updates"] == 0
+
+    cal.observe("Perspective1", bad_shell, 5.0, solved=True)
+    cal.observe("Perspective1", bad_shell, 6.0, solved=True)
+    pred = cal.predict("Perspective1", bad_shell, explore=False)
+    assert math.isfinite(pred.predicted_ms) and math.isfinite(pred.score) and pred.calibrated
+
+
+def test_obstruction_penalty_and_demotion_of_failing_calibrated_candidate():
+    sh = RadialShellTelemetry(origin_var=1, n_nodes=120, n_constraints=500, curvature_regime="HYPERBOLIC_EXPANDER_SHELL")
+
+    # Obstruction-tagged failures must increase score strictly compared to untagged failures
+    cal_plain = InvariantRuntimeCalibrator(min_obs_for_calibration=2, beta_explore=0.0, obstruction_gamma=0.5)
+    cal_obs = InvariantRuntimeCalibrator(min_obs_for_calibration=2, beta_explore=0.0, obstruction_gamma=0.5)
+    for _ in range(4):
+        cal_plain.observe("Perspective19", sh, 200.0, solved=False)
+        cal_obs.observe("Perspective19", sh, 200.0, solved=False, invariant_ids=["OBST_TANGLE_STALL"])
+    p_plain = cal_plain.predict("Perspective19", sh, explore=False)
+    p_obs = cal_obs.predict("Perspective19", sh, explore=False)
+    assert p_obs.score > p_plain.score
+
+    # A single empirically failing calibrated perspective (p_succ < 0.5) must be demoted below uncalibrated candidates
+    ranked = cal_obs.rank_candidates(["Perspective19", "Perspective5"], sh, explore=False)
+    assert ranked[0].perspective == "Perspective5"
+    assert ranked[1].perspective == "Perspective19"
+
+
+def test_noisy_tseitin_routes_directly_to_xor_parity_shell():
+    # 3-regular ring + chords on 20 vertices with odd parity charge + 40 random 3-SAT noise clauses
+    n_verts = 20
+    edges = []
+    for u in range(n_verts):
+        e1 = (u, (u + 1) % n_verts)
+        edges.append((min(e1), max(e1)))
+    for u in range(n_verts // 2):
+        edges.append((u, u + n_verts // 2))
+    edges = sorted(set(edges))
+    adj = [[] for _ in range(n_verts)]
+    for ei, (u, v) in enumerate(edges, start=1):
+        adj[u].append(ei)
+        adj[v].append(ei)
+    clauses = []
+    for v in range(n_verts):
+        parity = 1 if v == 0 else 0
+        inc = adj[v]
+        for mask in range(1 << len(inc)):
+            if bin(mask).count("1") % 2 != parity:
+                clauses.append([-inc[b] if ((mask >> b) & 1) else inc[b] for b in range(len(inc))])
+    rng = random.Random(50099)
+    n_tot = len(edges) + 30
+    for _ in range(40):
+        vs = rng.sample(range(len(edges) + 1, n_tot + 1), 3)
+        clauses.append([v if rng.random() < 0.5 else -v for v in vs])
+
+    spec = {"n_vars": n_tot, "clauses": clauses}
+    sh = measure_shell_curvature(spec)
+    assert sh.curvature_regime == "XOR_PARITY_SHELL"
+    res = RadialCascade(use_calibrator=False).solve(spec, allow_boundary_lift=False)
+    assert res.status == "UNSAT" and res.verified
+    assert res.metrics["radial_shell"]["route"] == "Perspective1"
+    assert res.elapsed_ms < 200.0
+
+

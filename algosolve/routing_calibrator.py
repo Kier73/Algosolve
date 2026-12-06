@@ -17,8 +17,9 @@ Mathematical model:
         T_hat_k(P) = max(0.1, exp(mu_k(P)) - tau_0)   [ms]
     - Regime-conditioned success probability with Beta(alpha_0, beta_0) prior:
         p_k(P) = (alpha_0 + s_{k, r(P)}) / (alpha_0 + beta_0 + n_{k, r(P)})
-    - Optimistic LCB risk-adjusted routing objective:
-        J_k(P) = exp(mu_k(P) - beta_explore * sigma_k(P)) / max(p_k(P), 0.05)
+    - Optimistic LCB risk-adjusted routing objective with InvariantTaxonomy obstruction penalty:
+        J_k(P) = (exp(mu_k(P) - beta_explore * sigma_k(P)) / max(p_k(P), 0.05))
+                 * (1 + gamma_obs * obs_{k, r(P)} / (n_{k, r(P)} + 1))
 
 All updates are exact O(d^2) sufficient-statistic updates with JSON persistence
 and safe cold-start fallback to RadialCascade's geometric prior.
@@ -53,20 +54,28 @@ FEATURE_NAMES: Tuple[str, ...] = (
 FEATURE_DIM: int = len(FEATURE_NAMES)
 
 
+def _finite(x: Any, default: float = 0.0) -> float:
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return default
+    return v if math.isfinite(v) else default
+
+
 def extract_routing_features(
     shell: Any,
     spec: Optional[Mapping[str, Any]] = None,
 ) -> np.ndarray:
     """Map RadialShellTelemetry + optional spec to a normalized feature vector phi(P) in R^d."""
-    n_nodes = max(0, int(getattr(shell, "n_nodes", 0)))
-    n_cons = max(0, int(getattr(shell, "n_constraints", 0)))
-    alpha = float(getattr(shell, "clause_var_ratio", 0.0))
-    avg_len = float(getattr(shell, "avg_clause_len", 0.0))
-    max_exp = float(getattr(shell, "max_expansion_ratio", 0.0))
+    n_nodes = max(0, int(_finite(getattr(shell, "n_nodes", 0), 0.0)))
+    n_cons = max(0, int(_finite(getattr(shell, "n_constraints", 0), 0.0)))
+    alpha = max(0.0, _finite(getattr(shell, "clause_var_ratio", 0.0), 0.0))
+    avg_len = max(0.0, _finite(getattr(shell, "avg_clause_len", 0.0), 0.0))
+    max_exp = max(0.0, min(10.0, _finite(getattr(shell, "max_expansion_ratio", 0.0), 0.0)))
     ratios = list(getattr(shell, "area_to_volume_ratios", []) or [])
-    k1 = float(ratios[1]) if len(ratios) > 1 else 0.0
-    k2 = float(ratios[2]) if len(ratios) > 2 else 0.0
-    k3 = float(ratios[3]) if len(ratios) > 3 else 0.0
+    k1 = max(0.0, min(10.0, _finite(ratios[1], 0.0))) if len(ratios) > 1 else 0.0
+    k2 = max(0.0, min(10.0, _finite(ratios[2], 0.0))) if len(ratios) > 2 else 0.0
+    k3 = max(0.0, min(10.0, _finite(ratios[3], 0.0))) if len(ratios) > 3 else 0.0
 
     regime = str(getattr(shell, "curvature_regime", "UNKNOWN"))
     is_nae3 = 1.0 if bool(getattr(shell, "is_symmetric_nae3", False)) else 0.0
@@ -134,6 +143,7 @@ class _PerspectiveStats:
     n_solved: int = 0
     regime_counts: Dict[str, List[int]] = field(default_factory=dict)  # regime -> [solved, total]
     obstruction_counts: Dict[str, int] = field(default_factory=dict)   # invariant_id -> fail_count
+    regime_obstructions: Dict[str, int] = field(default_factory=dict)  # regime -> obstruction_fail_count
 
 
 class InvariantRuntimeCalibrator:
@@ -153,14 +163,16 @@ class InvariantRuntimeCalibrator:
         prior_alpha: float = 2.0,
         prior_beta: float = 1.0,
         prior_log_ms: float = 3.5,
+        obstruction_gamma: float = 0.5,
     ) -> None:
-        self.ridge_lambda = float(ridge_lambda)
-        self.tau0_ms = float(tau0_ms)
-        self.beta_explore = float(beta_explore)
-        self.min_obs_for_calibration = int(min_obs_for_calibration)
-        self.prior_alpha = float(prior_alpha)
-        self.prior_beta = float(prior_beta)
-        self.prior_log_ms = float(prior_log_ms)
+        self.ridge_lambda = max(1e-9, _finite(ridge_lambda, 1.0))
+        self.tau0_ms = max(0.0, _finite(tau0_ms, 1.0))
+        self.beta_explore = max(0.0, _finite(beta_explore, 0.25))
+        self.min_obs_for_calibration = max(1, int(min_obs_for_calibration))
+        self.prior_alpha = max(1e-6, _finite(prior_alpha, 2.0))
+        self.prior_beta = max(1e-6, _finite(prior_beta, 1.0))
+        self.prior_log_ms = float(np.clip(_finite(prior_log_ms, 3.5), -2.0, 14.0))
+        self.obstruction_gamma = max(0.0, _finite(obstruction_gamma, 0.5))
         self._stats: Dict[str, _PerspectiveStats] = {}
         self._total_updates: int = 0
 
@@ -187,7 +199,17 @@ class InvariantRuntimeCalibrator:
         invariant_ids: Optional[Sequence[str]] = None,
     ) -> None:
         """Update sufficient statistics from a real perspective execution."""
+        try:
+            dt_val = float(elapsed_ms)
+        except (TypeError, ValueError):
+            return
+        if not math.isfinite(dt_val):
+            return
+        dt_val = max(0.0, dt_val)
+
         phi = extract_routing_features(shell, spec)
+        if not np.all(np.isfinite(phi)):
+            return
         st = self._get_or_create(perspective)
         regime = str(getattr(shell, "curvature_regime", "UNKNOWN"))
 
@@ -199,18 +221,20 @@ class InvariantRuntimeCalibrator:
         if solved:
             st.n_solved += 1
             rec[0] += 1
-            y = math.log(max(0.0, float(elapsed_ms)) + self.tau0_ms)
+            y = math.log(dt_val + self.tau0_ms)
             st.A += np.outer(phi, phi)
             st.b += y * phi
         else:
             # Penalize unsolved / timed-out executions with inflated effective time
             # so failed perspectives are predicted slower as well as less reliable.
-            y_pen = math.log(max(10.0, float(elapsed_ms) * 2.5) + self.tau0_ms)
+            y_pen = math.log(max(10.0, dt_val * 2.5) + self.tau0_ms)
             st.A += 0.5 * np.outer(phi, phi)
             st.b += 0.5 * y_pen * phi
-            for inv_id in (invariant_ids or ()):
-                key = str(inv_id)
+            obs_list = [str(inv_id) for inv_id in (invariant_ids or ()) if inv_id]
+            for key in obs_list:
                 st.obstruction_counts[key] = st.obstruction_counts.get(key, 0) + 1
+            if obs_list:
+                st.regime_obstructions[regime] = st.regime_obstructions.get(regime, 0) + 1
 
     def predict(
         self,
@@ -254,16 +278,20 @@ class InvariantRuntimeCalibrator:
         sigma = math.sqrt(var)
         pred_ms = max(0.1, math.exp(mu) - self.tau0_ms)
 
-        # Regime-conditioned Beta-Bernoulli success probability (with global shrinkage)
+        # Regime-conditioned Beta-Bernoulli success probability + InvariantTaxonomy obstruction penalty
         reg_s, reg_n = st.regime_counts.get(regime, [0, 0])
         if reg_n > 0:
             p_succ = (self.prior_alpha + reg_s) / (self.prior_alpha + self.prior_beta + reg_n)
+            obs_rate = st.regime_obstructions.get(regime, 0) / (reg_n + 1.0)
         else:
             p_succ = (self.prior_alpha + st.n_solved) / (self.prior_alpha + self.prior_beta + st.n_obs)
+            total_obs = sum(st.regime_obstructions.values()) or sum(st.obstruction_counts.values())
+            obs_rate = total_obs / (st.n_obs + 1.0)
 
         beta = self.beta_explore if explore else 0.0
         eff_log = mu - beta * sigma
-        score = math.exp(eff_log) / max(p_succ, 0.05)
+        obs_penalty = 1.0 + self.obstruction_gamma * obs_rate
+        score = (math.exp(eff_log) / max(p_succ, 0.05)) * obs_penalty
         calibrated = st.n_obs >= self.min_obs_for_calibration
 
         return PerspectivePrediction(
@@ -285,10 +313,11 @@ class InvariantRuntimeCalibrator:
         *,
         explore: bool = True,
     ) -> List[PerspectivePrediction]:
-        """Rank candidate perspectives by J_k(P) when calibrated; preserve prior order on cold-start."""
+        """Rank candidate perspectives by J_k(P) when calibrated or failing; preserve prior order on cold-start."""
         preds = [self.predict(c, shell, spec, explore=explore) for c in candidates]
         n_cal = sum(1 for p in preds if p.calibrated)
-        if n_cal >= 2:
+        has_failing_cal = any(p.calibrated and p.success_prob < 0.5 for p in preds)
+        if n_cal >= 2 or has_failing_cal:
             preds.sort(key=lambda p: p.score)
         return preds
 
@@ -318,6 +347,7 @@ class InvariantRuntimeCalibrator:
             "prior_alpha": self.prior_alpha,
             "prior_beta": self.prior_beta,
             "prior_log_ms": self.prior_log_ms,
+            "obstruction_gamma": self.obstruction_gamma,
             "total_updates": self._total_updates,
             "stats": {
                 k: {
@@ -327,6 +357,7 @@ class InvariantRuntimeCalibrator:
                     "n_solved": st.n_solved,
                     "regime_counts": st.regime_counts,
                     "obstruction_counts": st.obstruction_counts,
+                    "regime_obstructions": st.regime_obstructions,
                 }
                 for k, st in self._stats.items()
             },
@@ -342,20 +373,24 @@ class InvariantRuntimeCalibrator:
             prior_alpha=float(data.get("prior_alpha", 2.0)),
             prior_beta=float(data.get("prior_beta", 1.0)),
             prior_log_ms=float(data.get("prior_log_ms", 3.5)),
+            obstruction_gamma=float(data.get("obstruction_gamma", 0.5)),
         )
-        cal._total_updates = int(data.get("total_updates", 0))
+        cal._total_updates = max(0, int(data.get("total_updates", 0)))
         for k, raw in (data.get("stats") or {}).items():
             A = np.array(raw["A"], dtype=np.float64)
             b = np.array(raw["b"], dtype=np.float64)
             if A.shape != (FEATURE_DIM, FEATURE_DIM) or b.shape != (FEATURE_DIM,):
                 continue
+            if not (np.all(np.isfinite(A)) and np.all(np.isfinite(b))):
+                continue
             cal._stats[str(k)] = _PerspectiveStats(
                 A=A,
                 b=b,
-                n_obs=int(raw.get("n_obs", 0)),
-                n_solved=int(raw.get("n_solved", 0)),
+                n_obs=max(0, int(raw.get("n_obs", 0))),
+                n_solved=max(0, int(raw.get("n_solved", 0))),
                 regime_counts={str(rk): [int(rv[0]), int(rv[1])] for rk, rv in (raw.get("regime_counts") or {}).items()},
                 obstruction_counts={str(ok): int(ov) for ok, ov in (raw.get("obstruction_counts") or {}).items()},
+                regime_obstructions={str(rk): int(rv) for rk, rv in (raw.get("regime_obstructions") or {}).items()},
             )
         return cal
 

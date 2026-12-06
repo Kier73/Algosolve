@@ -156,6 +156,7 @@ def measure_shell_curvature(spec: Mapping[str, Any], max_radius: int = 4) -> Rad
     has_long_clause = False
     n_bin_clauses = 0
     canon_3_set = set()
+    triple_parities: Dict[Tuple[int, int, int], List[int]] = {}
     deg = [0] * (n_v + 1)
     for cl in clauses:
         lc = len(cl)
@@ -170,7 +171,15 @@ def measure_shell_curvature(spec: Mapping[str, Any], max_radius: int = 4) -> Rad
             all_len3 = False
         else:
             s3 = tuple(sorted(cl, key=abs))
-            canon_3_set.add(s3)
+            if s3 not in canon_3_set:
+                canon_3_set.add(s3)
+                vars3 = (abs(int(s3[0])), abs(int(s3[1])), abs(int(s3[2])))
+                neg_par = sum(1 for l in s3 if int(l) < 0) & 1
+                cnt = triple_parities.get(vars3)
+                if cnt is None:
+                    cnt = [0, 0]
+                    triple_parities[vars3] = cnt
+                cnt[neg_par] += 1
         if lc <= 8:
             for l in cl:
                 deg[abs(int(l))] += 1
@@ -182,6 +191,9 @@ def measure_shell_curvature(spec: Mapping[str, Any], max_radius: int = 4) -> Rad
     if all_len3 and m >= 20 and (m % 2 == 0) and len(canon_3_set) == m:
         is_sym_nae3 = all(tuple(-l for l in c) in canon_3_set for c in canon_3_set)
     is_2xor = bool(all_len2 and m >= 4 and (m % 2 == 0))
+    # Signed-literal & variable-order invariant embedded 3-XOR parity gate detection (e.g. Noisy Tseitin)
+    n_xor3_blocks = sum(1 for ev, od in triple_parities.values() if ev == 4 or od == 4)
+    has_xor3_core = (n_xor3_blocks >= 4)
 
     # Build bounded incidence neighborhood for fast radial BFS (skip huge cliques)
     origin = max(range(1, n_v + 1), key=lambda v: deg[v])
@@ -223,13 +235,15 @@ def measure_shell_curvature(spec: Mapping[str, Any], max_radius: int = 4) -> Rad
         ratios.append(round(a / max(1, acc), 4))
     max_exp = max(ratios[1:]) if len(ratios) > 1 else 0.0
 
-    # Signed-literal & clause-order invariant cardinality bottleneck detection
+    # Signed-literal & clause-order invariant cardinality bottleneck & XOR parity detection
     if has_long_clause and n_bin_clauses > n_v and alpha > 3.5:
         regime = "CARDINALITY_BOTTLENECK_SHELL"
     elif is_sym_nae3:
         regime = "SYMMETRIC_POLARITY_NAE3_SHELL"
     elif is_2xor:
         regime = "SPIN_GLASS_2XOR_SHELL"
+    elif has_xor3_core:
+        regime = "XOR_PARITY_SHELL"
     elif max_exp >= 0.65:
         regime = "HYPERBOLIC_EXPANDER_SHELL"
     else:
@@ -305,6 +319,8 @@ class RadialCascade:
             return ["Perspective11", "Perspective19"]
         if shell.curvature_regime == "SPIN_GLASS_2XOR_SHELL":
             return ["Perspective6", "Perspective19"] if shell.n_nodes <= 600 else ["Perspective19", "Perspective6"]
+        if shell.curvature_regime == "XOR_PARITY_SHELL":
+            return ["Perspective1", "Perspective19", "Perspective5"]
         if shell.curvature_regime == "HYPERBOLIC_EXPANDER_SHELL":
             if shell.n_nodes > 1000 and shell.avg_clause_len <= 3.1:
                 return ["Perspective5", "Perspective19"]
@@ -342,14 +358,15 @@ class RadialCascade:
             }
             tag_result_invariants(res, spec, taxonomy=self.taxonomy)
             inv_ids = list(res.metrics.get("invariant_ids", []) or [])
-            self.calibrator.observe(
-                "Perspective19",
-                shell,
-                dt_ms,
-                solved=bool(res.status in ("SAT", "UNSAT") and res.verified),
-                spec=spec,
-                invariant_ids=inv_ids,
-            )
+            if self.use_calibrator:
+                self.calibrator.observe(
+                    "Perspective19",
+                    shell,
+                    dt_ms,
+                    solved=bool(res.status in ("SAT", "UNSAT") and res.verified),
+                    spec=spec,
+                    invariant_ids=inv_ids,
+                )
             res.metrics["routing_prediction"] = {
                 **pred.to_dict(),
                 "actual_ms": round(dt_ms, 3),
@@ -399,7 +416,8 @@ class RadialCascade:
                         },
                         solution=res_ef.get("model"),
                     )
-                    self.calibrator.observe("ExtendedFrege", shell, dt_ef, solved=True, spec=spec)
+                    if self.use_calibrator:
+                        self.calibrator.observe("ExtendedFrege", shell, dt_ef, solved=True, spec=spec)
 
         if res is None:
             candidates = self._candidate_list(shell, allow_boundary_lift=allow_boundary_lift)
@@ -420,14 +438,15 @@ class RadialCascade:
                 tag_result_invariants(cand_res, spec, taxonomy=self.taxonomy)
                 inv_ids = list(cand_res.metrics.get("invariant_ids", []) or [])
                 solved_clean = bool(cand_res.status in ("SAT", "UNSAT") and cand_res.verified)
-                self.calibrator.observe(
-                    cand,
-                    shell,
-                    dt_c,
-                    solved=solved_clean,
-                    spec=spec,
-                    invariant_ids=inv_ids,
-                )
+                if self.use_calibrator:
+                    self.calibrator.observe(
+                        cand,
+                        shell,
+                        dt_c,
+                        solved=solved_clean,
+                        spec=spec,
+                        invariant_ids=inv_ids,
+                    )
 
                 res = cand_res
                 chosen_pred = pred
@@ -477,6 +496,7 @@ def radial_solve(
     allow_boundary_lift: bool = True,
     max_flips: int = 6_000_000,
     seed: int = 42,
+    explore: bool = True,
     taxonomy: Optional[InvariantTaxonomy] = None,
     calibrator: Optional[InvariantRuntimeCalibrator] = None,
     use_calibrator: bool = True,
@@ -491,4 +511,5 @@ def radial_solve(
         allow_boundary_lift=allow_boundary_lift,
         max_flips=max_flips,
         seed=seed,
+        explore=explore,
     )

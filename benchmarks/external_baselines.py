@@ -511,13 +511,10 @@ def main() -> None:
     s3.append(row)
     print(f"  {row['name']:16s} | AlgoSolve={r_algo['status']}({r_algo['ms']}ms) | CaDiCaL={r_cad['status']}({r_cad['ms']}ms) | Glucose4={r_glu['status']}({r_glu['ms']}ms) | Z3={r_z3['status']}({r_z3['ms']}ms)")
 
-    # Noisy Tseitin Expanders
+    # Noisy Tseitin Expanders (routed directly through RadialCascade -> XOR_PARITY_SHELL -> Perspective1)
     for v_cnt, seed in [(40, 50001), (60, 50002), (100, 50003)]:
         nv, cl = gen_noisy_tseitin(v_cnt, seed=seed, noise_clauses=100)
-        t0 = time.perf_counter()
-        res_h = solve_cnf_hybrid(nv, cl)
-        h_ms = round((time.perf_counter() - t0) * 1000.0, 3)
-        r_algo = {"status": res_h["status"], "ms": h_ms, "verified": True, "perspective": "GF2+CDCL_Hybrid"}
+        r_algo = run_algosolve_radial(nv, cl, allow_boundary_lift=False, seed=seed)
         r_cad = run_pysat("cadical195", cl, timeout_s=8.0)
         r_glu = run_pysat("glucose4", cl, timeout_s=8.0)
         r_z3 = run_z3(nv, cl, timeout_s=8.0)

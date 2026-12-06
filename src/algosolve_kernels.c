@@ -14,6 +14,13 @@
 #include <string.h>
 #ifdef _OPENMP
 #include <omp.h>
+#else
+#include <time.h>
+static inline double omp_get_wtime(void) {
+    return (double)clock() / (double)CLOCKS_PER_SEC;
+}
+static inline int omp_get_max_threads(void) { return 1; }
+static inline int omp_get_thread_num(void) { return 0; }
 #endif
 
 #ifdef _WIN32
@@ -2849,9 +2856,6 @@ ALGO_API int algo_probsat_solve(
  * Multi-core OpenMP parallel portfolio ProbSAT with diverse break exponents cb,
  * lock-free early-stop atomic flag, and zero shared-memory write contention.
  * ============================================================================ */
-#ifdef _OPENMP
-#include <omp.h>
-#endif
 
 ALGO_API int algo_probsat_omp(
     int n_vars,
