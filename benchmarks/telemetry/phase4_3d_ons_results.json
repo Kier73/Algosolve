@@ -1,0 +1,67 @@
+[
+  {
+    "n": 18,
+    "h_planted": 9,
+    "ratio": 0.5,
+    "two_h_minus_n": 0,
+    "public_ccz_gates": 408,
+    "h_recovered": 9,
+    "seeds_tried": 56512,
+    "expected_2_n_minus_h": 512,
+    "hunt_ms": 1185.1,
+    "collapse_ms": 0.17,
+    "exact_gap": 320
+  },
+  {
+    "n": 20,
+    "h_planted": 10,
+    "ratio": 0.5,
+    "two_h_minus_n": 0,
+    "public_ccz_gates": 567,
+    "h_recovered": 7,
+    "seeds_tried": 180000,
+    "expected_2_n_minus_h": 1024,
+    "hunt_ms": 3873.5,
+    "collapse_ms": 0.68,
+    "exact_gap": 896
+  },
+  {
+    "n": 22,
+    "h_planted": 11,
+    "ratio": 0.5,
+    "two_h_minus_n": 0,
+    "public_ccz_gates": 745,
+    "h_recovered": 7,
+    "seeds_tried": 300000,
+    "expected_2_n_minus_h": 2048,
+    "hunt_ms": 7651.5,
+    "collapse_ms": 2.85,
+    "exact_gap": -1536
+  },
+  {
+    "n": 24,
+    "h_planted": 12,
+    "ratio": 0.5,
+    "two_h_minus_n": 0,
+    "public_ccz_gates": 985,
+    "h_recovered": 7,
+    "seeds_tried": 500000,
+    "expected_2_n_minus_h": 4096,
+    "hunt_ms": 12053.8,
+    "collapse_ms": 12.27,
+    "exact_gap": -5376
+  },
+  {
+    "n": 20,
+    "h_planted": 9,
+    "ratio": 0.45,
+    "two_h_minus_n": -2,
+    "public_ccz_gates": 575,
+    "h_recovered": 9,
+    "seeds_tried": 10943,
+    "expected_2_n_minus_h": 2048,
+    "hunt_ms": 221.4,
+    "collapse_ms": 0.32,
+    "exact_gap": 256
+  }
+]

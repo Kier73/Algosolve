@@ -1,0 +1,97 @@
+{
+  "phase": 7,
+  "title": "Bare-Metal C11+OpenMP Dense Affine-Basis SG-009 Engine & Corank Spectrum Analysis at Conjecture 28 (h=n/2)",
+  "phase7a_sg009_all_to_all_exact_solves": [
+    {
+      "n_qubits": 32,
+      "n_t": 70,
+      "rc": 0,
+      "amp_re": 0.0007802031433920713,
+      "amp_im": 0.002417575838795994,
+      "prob": 6.453389881289022e-06,
+      "raw_t": 70,
+      "fused_t": 63,
+      "flip_rank": 32,
+      "raw_w": 25,
+      "opt_w": 20,
+      "peak_w": 20,
+      "zero_branch": 32,
+      "c_kernel_ms": 57.79,
+      "total_ms": 86.27
+    },
+    {
+      "n_qubits": 32,
+      "n_t": 80,
+      "rc": 0,
+      "flip_rank": 32,
+      "raw_w": 29,
+      "opt_w": 27,
+      "peak_w": 27,
+      "zero_branch": 32,
+      "fused_t": 75,
+      "prob": 5.075882154928577e-06,
+      "c_kernel_ms": 8780.13,
+      "total_ms": 8832.57
+    },
+    {
+      "n_qubits": 64,
+      "n_t": 90,
+      "rc": 0,
+      "amp_re": 6.696316074550979e-05,
+      "amp_im": -0.0009422434230796949,
+      "prob": 8.9230673323397e-07,
+      "raw_t": 90,
+      "fused_t": 88,
+      "flip_rank": 64,
+      "raw_w": 24,
+      "opt_w": 23,
+      "peak_w": 23,
+      "zero_branch": 64,
+      "c_kernel_ms": 198.32,
+      "total_ms": 308.54
+    },
+    {
+      "n_qubits": 64,
+      "n_t": 95,
+      "rc": 0,
+      "flip_rank": 64,
+      "raw_w": 24,
+      "opt_w": 24,
+      "peak_w": 24,
+      "zero_branch": 64,
+      "fused_t": 89,
+      "prob": 1.0400881708351068e-06,
+      "c_kernel_ms": 1674.57,
+      "total_ms": 1824.96
+    },
+    {
+      "n_qubits": 64,
+      "n_t": 100,
+      "rc": 0,
+      "flip_rank": 64,
+      "raw_w": 31,
+      "opt_w": 27,
+      "peak_w": 27,
+      "zero_branch": 64,
+      "fused_t": 97,
+      "prob": 1.9887418538823183e-07,
+      "c_kernel_ms": 20442.59,
+      "total_ms": 20600.73
+    }
+  ],
+  "phase7b_corank_distribution_n20_h10": {
+    "secret_v_in_V": {
+      "2": 791,
+      "4": 223,
+      "6": 9
+    },
+    "random_u_ambient": {
+      "2": 1686,
+      "4": 312,
+      "6": 2
+    },
+    "enrichment_corank4": 1.4,
+    "enrichment_corank6": 8.8,
+    "structural_finding": "1-hop K_x seeds yield degenerate E(S) (dE=n-1); 2-hop coupled seeds (y in K_x, z in K_y\\K_x) are strictly required for OTG-002 avalanche at h=n/2."
+  }
+}

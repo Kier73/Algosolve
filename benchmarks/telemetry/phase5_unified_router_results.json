@@ -1,0 +1,101 @@
+[
+  {
+    "route": "kernel_isotropy_recovery",
+    "n": 20,
+    "h_iso": 14,
+    "quotient_r": 6,
+    "exact_gap": 14336,
+    "c_kernel_ms": 0.09,
+    "effective_paths_per_sec": 12223587160,
+    "elapsed_ms": 80.79,
+    "h_count": 36,
+    "m_eff": 20,
+    "exact_amplitude": 0.0546875,
+    "total_ms": 81.45,
+    "name": "1_universal_multilayer_16q",
+    "sv_err": 1.734723475976807e-16
+  },
+  {
+    "route": "centroid_idempotent_factored",
+    "n": 36,
+    "blocks": [
+      {
+        "size": 12,
+        "h_iso": 6,
+        "r": 6
+      },
+      {
+        "size": 12,
+        "h_iso": 6,
+        "r": 6
+      },
+      {
+        "size": 12,
+        "h_iso": 7,
+        "r": 5
+      }
+    ],
+    "exact_gap": -245760,
+    "elapsed_ms": 2603.54,
+    "name": "2_scrambled_blocks_36q"
+  },
+  {
+    "route": "kernel_isotropy_recovery",
+    "n": 40,
+    "h_iso": 28,
+    "quotient_r": 12,
+    "exact_gap": -786432,
+    "c_kernel_ms": 1.65,
+    "effective_paths_per_sec": 667660684415506,
+    "elapsed_ms": 555.99,
+    "name": "3_planted_40q_h28"
+  },
+  {
+    "route": "deep_isotropic_pack",
+    "n": 24,
+    "h_iso": 8,
+    "quotient_r": 16,
+    "exact_gap": 5888,
+    "c_kernel_ms": 5.93,
+    "effective_paths_per_sec": 2829435805,
+    "elapsed_ms": 740.49,
+    "name": "4_planted_24q_h13_2h_minus_n_2"
+  },
+  {
+    "route": "deep_isotropic_pack",
+    "n": 32,
+    "h_iso": 9,
+    "quotient_r": 23,
+    "exact_gap": 43008,
+    "c_kernel_ms": 1042.99,
+    "effective_paths_per_sec": 4117934445,
+    "elapsed_ms": 1645.82,
+    "name": "5_unstructured_random_32q"
+  },
+  {
+    "route": "preflight_quotient+dynamic_c_pauli",
+    "n_qubits": 64,
+    "t_fused_removed": 0,
+    "dim_W_plus": 8,
+    "compression_ratio": 16.0,
+    "active_T": 7,
+    "bypassed_T": 193,
+    "expectation": 0.140165,
+    "peak_terms": 52,
+    "surviving_norm_sq": 1.0,
+    "pruned_l2_sq": 0.0,
+    "total_ms": 2.93,
+    "name": "6_clifford_t_64q_1d_T200"
+  },
+  {
+    "route": "preflight_quotient_obstruction_detected",
+    "n_qubits": 64,
+    "t_fused_removed": 0,
+    "dim_W_plus": 50,
+    "active_T": 49,
+    "preflight_ms": 7.205,
+    "status": "OBSTRUCTION_PREDICTED_PREFLIGHT",
+    "total_ms": 7.44,
+    "name": "7_clifford_t_64q_scrambling_T90_preflight"
+  }
+]

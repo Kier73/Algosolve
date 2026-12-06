@@ -1,0 +1,125 @@
+{
+  "phase": 10,
+  "title": "Arbitrary-(n, h) OpenMP Corank-Ordered RREF Deep Isotropic Packer & 10-Phase Breakthrough Meta-Protocol",
+  "phase10a_rref_omp": [
+    {
+      "label": "Planted h=n/2 (n=16, h=8)",
+      "n": 16,
+      "h": 8,
+      "r": 8,
+      "recovered_dim": 8,
+      "iso_verified": true,
+      "nodes": 40459,
+      "unsat_prunes": 32221,
+      "forced_rows": 483,
+      "elapsed_ms": 18.32
+    },
+    {
+      "label": "Planted h=n/2 (n=18, h=9)",
+      "n": 18,
+      "h": 9,
+      "r": 9,
+      "recovered_dim": 0,
+      "iso_verified": false,
+      "nodes": 67856852,
+      "unsat_prunes": 58115042,
+      "forced_rows": 2391199,
+      "elapsed_ms": 25001.54
+    },
+    {
+      "label": "Unstructured (n=18, h=8)",
+      "n": 18,
+      "h": 8,
+      "r": 10,
+      "recovered_dim": 8,
+      "iso_verified": true,
+      "nodes": 5245,
+      "unsat_prunes": 3704,
+      "forced_rows": 1010,
+      "elapsed_ms": 2.65
+    },
+    {
+      "label": "Unstructured (n=20, h=9)",
+      "n": 20,
+      "h": 9,
+      "r": 11,
+      "recovered_dim": 0,
+      "iso_verified": false,
+      "nodes": 29252556,
+      "unsat_prunes": 21083965,
+      "forced_rows": 6987,
+      "elapsed_ms": 15001.46
+    },
+    {
+      "label": "Unstructured (n=24, h=9)",
+      "n": 24,
+      "h": 9,
+      "r": 15,
+      "recovered_dim": 9,
+      "iso_verified": true,
+      "nodes": 173691,
+      "unsat_prunes": 126406,
+      "forced_rows": 34493,
+      "elapsed_ms": 131.86
+    },
+    {
+      "label": "Unstructured (n=32, h=10)",
+      "n": 32,
+      "h": 10,
+      "r": 22,
+      "recovered_dim": 10,
+      "iso_verified": true,
+      "nodes": 25431,
+      "unsat_prunes": 18538,
+      "forced_rows": 8,
+      "elapsed_ms": 35.98
+    }
+  ],
+  "phase10a_deep_packer_ceiling": [
+    {
+      "n": 32,
+      "h": 11,
+      "compression": 2048,
+      "recovered_dim": 0,
+      "iso_verified": false,
+      "nodes": 7530972,
+      "unsat_prunes": 5648864,
+      "forced_rows": 1595582,
+      "elapsed_ms": 10004.59
+    },
+    {
+      "n": 34,
+      "h": 11,
+      "compression": 2048,
+      "recovered_dim": 0,
+      "iso_verified": false,
+      "nodes": 7511778,
+      "unsat_prunes": 6100080,
+      "forced_rows": 211,
+      "elapsed_ms": 10007.24
+    },
+    {
+      "n": 36,
+      "h": 11,
+      "compression": 2048,
+      "recovered_dim": 0,
+      "iso_verified": false,
+      "nodes": 7105801,
+      "unsat_prunes": 6679017,
+      "forced_rows": 11901,
+      "elapsed_ms": 10003.42
+    },
+    {
+      "n": 36,
+      "h": 12,
+      "compression": 4096,
+      "recovered_dim": 0,
+      "iso_verified": false,
+      "nodes": 7232342,
+      "unsat_prunes": 6441381,
+      "forced_rows": 94,
+      "elapsed_ms": 10002.85
+    }
+  ],
+  "meta_protocol_file": "BREAKTHROUGH_META_PROTOCOL_V1.md"
+}

@@ -1,0 +1,129 @@
+{
+  "phase": 9,
+  "title": "Native C11 2-Watched-Literal CDCL Core, Deterministic Intrinsic RREF [I_h|M] Lookahead-UNSAT Solver & SG-010 Phase-Quotient Audit",
+  "phase9a_cdcl_core": {
+    "php_6_5_unsat": {
+      "status": "UNSAT",
+      "conflicts": 159,
+      "propagations": 1788,
+      "ms": 0.342
+    },
+    "planted_3sat_80v_340c": {
+      "status": "SAT",
+      "conflicts": 71,
+      "propagations": 1502,
+      "ms": 0.25
+    }
+  },
+  "phase9a_rref_conjecture28_and_unstructured": {
+    "planted_rref_h_eq_n_over_2": [
+      {
+        "n": 10,
+        "h": 5,
+        "h_sq_vars": 25,
+        "recovered_dim": 5,
+        "iso_verified": true,
+        "secret_overlap": 1,
+        "nodes": 7,
+        "unsat_prunes": 1,
+        "forced_rows": 0,
+        "elapsed_ms": 0.03
+      },
+      {
+        "n": 12,
+        "h": 6,
+        "h_sq_vars": 36,
+        "recovered_dim": 6,
+        "iso_verified": true,
+        "secret_overlap": 1,
+        "nodes": 39,
+        "unsat_prunes": 23,
+        "forced_rows": 6,
+        "elapsed_ms": 0.06
+      },
+      {
+        "n": 14,
+        "h": 7,
+        "h_sq_vars": 49,
+        "recovered_dim": 7,
+        "iso_verified": true,
+        "secret_overlap": 1,
+        "nodes": 3225,
+        "unsat_prunes": 2259,
+        "forced_rows": 27,
+        "elapsed_ms": 1.96
+      },
+      {
+        "n": 16,
+        "h": 8,
+        "h_sq_vars": 64,
+        "recovered_dim": 8,
+        "iso_verified": true,
+        "secret_overlap": 0,
+        "nodes": 70396,
+        "unsat_prunes": 56182,
+        "forced_rows": 720,
+        "elapsed_ms": 55.91
+      }
+    ],
+    "unstructured_n16_h8": {
+      "label": "Unstructured Random (n=16, h=8)",
+      "n": 16,
+      "h": 8,
+      "recovered_dim": 8,
+      "iso_verified": true,
+      "nodes": 462078,
+      "unsat_prunes": 368159,
+      "forced_rows": 4878,
+      "elapsed_ms": 351.65
+    },
+    "planted_n18_h9_cap": {
+      "label": "Planted h=n/2 (n=18, h=9)",
+      "n": 18,
+      "h": 9,
+      "recovered_dim": 0,
+      "iso_verified": false,
+      "nodes": 24846336,
+      "unsat_prunes": 21310896,
+      "forced_rows": 841072,
+      "elapsed_ms": 20002.35
+    }
+  },
+  "phase9b_sg010_quotient_audit": [
+    {
+      "n_qubits": 64,
+      "n_t": 90,
+      "sg009_opt_w": 23,
+      "sg010_1q_w": 23,
+      "sg010_4q_w": 23
+    },
+    {
+      "n_qubits": 64,
+      "n_t": 100,
+      "sg009_opt_w": 27,
+      "sg010_1q_w": 27,
+      "sg010_4q_w": 27
+    },
+    {
+      "n_qubits": 64,
+      "n_t": 105,
+      "sg009_opt_w": 29,
+      "sg010_1q_w": 29,
+      "sg010_4q_w": 29
+    },
+    {
+      "n_qubits": 64,
+      "n_t": 110,
+      "sg009_opt_w": 37,
+      "sg010_1q_w": 37,
+      "sg010_4q_w": 37
+    },
+    {
+      "n_qubits": 64,
+      "n_t": 115,
+      "sg009_opt_w": 43,
+      "sg010_1q_w": 43,
+      "sg010_4q_w": 43
+    }
+  ]
+}

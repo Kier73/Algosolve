@@ -1,0 +1,321 @@
+{
+  "phase": 6,
+  "title": "Alternate-Path Frontier Assault: SG-009 Matroid Collapse, OTG-002+HONEY Conjecture-28 Recovery, SPN-007 Hub Direct-Sum & DGN-019 Folding",
+  "path1_sg009_moving_frame": {
+    "n12_exactness": {
+      "amp_checks": [
+        {
+          "y": 0,
+          "prob": 0.1202392423,
+          "ref_prob": 0.12023924232134059,
+          "err": 2.1340595957042297e-11
+        },
+        {
+          "y": 48,
+          "prob": 0.1202392423,
+          "ref_prob": 0.12023924232134055,
+          "err": 2.1340554323678873e-11
+        },
+        {
+          "y": 16,
+          "prob": 0.041259585,
+          "ref_prob": 0.04125958504682396,
+          "err": 4.682396137489775e-11
+        },
+        {
+          "y": 3840,
+          "prob": 0.0206297925,
+          "ref_prob": 0.020629792523412002,
+          "err": 2.3412001504130586e-11
+        }
+      ],
+      "exp_checks": [
+        {
+          "obs": "Z_0",
+          "val": 0.4267767,
+          "ref": 0.4267766952966334,
+          "err": 4.703366585090407e-09
+        },
+        {
+          "obs": "X_0",
+          "val": 0.0,
+          "ref": 3.0878077872387166e-16,
+          "err": 3.0878077872387166e-16
+        },
+        {
+          "obs": "Z_0 Z_1",
+          "val": 0.70710678,
+          "ref": 0.7071067811865422,
+          "err": 1.186542197828544e-09
+        }
+      ]
+    },
+    "sg009_full_rank_collapse": [
+      {
+        "n_qubits": 32,
+        "raw_t": 104,
+        "after_fusion_t": 40,
+        "flip_rank": 32,
+        "raw_matroid_width": 8,
+        "opt_matroid_width": 1,
+        "peak_support": 2,
+        "zero_branch_steps": 32,
+        "prob_zero": 0.0013977085,
+        "elapsed_ms": 6.24
+      },
+      {
+        "n_qubits": 64,
+        "raw_t": 208,
+        "after_fusion_t": 80,
+        "flip_rank": 64,
+        "raw_matroid_width": 16,
+        "opt_matroid_width": 1,
+        "peak_support": 2,
+        "zero_branch_steps": 64,
+        "prob_zero": 1.9536e-06,
+        "elapsed_ms": 32.83
+      },
+      {
+        "n_qubits": 128,
+        "raw_t": 416,
+        "after_fusion_t": 160,
+        "flip_rank": 128,
+        "raw_matroid_width": 32,
+        "opt_matroid_width": 1,
+        "peak_support": 2,
+        "zero_branch_steps": 128,
+        "prob_zero": 0.0,
+        "elapsed_ms": 210.15
+      }
+    ],
+    "phase3_all_to_all_matroid_width": [
+      {
+        "n_qubits": 32,
+        "raw_t": 70,
+        "after_fusion_t": 63,
+        "flip_rank": 32,
+        "raw_matroid_width": 25,
+        "opt_matroid_width": 20,
+        "prep_ms": 29.01
+      },
+      {
+        "n_qubits": 32,
+        "raw_t": 80,
+        "after_fusion_t": 75,
+        "flip_rank": 32,
+        "raw_matroid_width": 29,
+        "opt_matroid_width": 27,
+        "prep_ms": 50.07
+      },
+      {
+        "n_qubits": 32,
+        "raw_t": 90,
+        "after_fusion_t": 78,
+        "flip_rank": 32,
+        "raw_matroid_width": 32,
+        "opt_matroid_width": 29,
+        "prep_ms": 43.76
+      },
+      {
+        "n_qubits": 64,
+        "raw_t": 90,
+        "after_fusion_t": 88,
+        "flip_rank": 64,
+        "raw_matroid_width": 24,
+        "opt_matroid_width": 23,
+        "prep_ms": 107.95
+      }
+    ]
+  },
+  "path2_otg002_honey_conjecture28": [
+    {
+      "n": 18,
+      "h": 9,
+      "ratio": 0.5,
+      "recovered_dim": 0,
+      "iso_verified": false,
+      "secret_overlap": 0,
+      "trials_used": 50000,
+      "avalanche_calls": 190583,
+      "corank4_hits": 7974,
+      "elapsed_ms": 21687.49
+    },
+    {
+      "n": 20,
+      "h": 10,
+      "ratio": 0.5,
+      "recovered_dim": 10,
+      "iso_verified": true,
+      "secret_overlap": 10,
+      "trials_used": 62011,
+      "avalanche_calls": 238001,
+      "corank4_hits": 10073,
+      "elapsed_ms": 38691.48
+    },
+    {
+      "n": 22,
+      "h": 11,
+      "ratio": 0.5,
+      "recovered_dim": 0,
+      "iso_verified": false,
+      "secret_overlap": 0,
+      "trials_used": 200000,
+      "avalanche_calls": 762467,
+      "corank4_hits": 32265,
+      "elapsed_ms": 186436.44
+    },
+    {
+      "n": 24,
+      "h": 12,
+      "ratio": 0.5,
+      "recovered_dim": 12,
+      "iso_verified": true,
+      "secret_overlap": 12,
+      "trials_used": 296671,
+      "avalanche_calls": 1137403,
+      "corank4_hits": 47974,
+      "elapsed_ms": 350988.0
+    }
+  ],
+  "path3_spn007_and_dgn019": {
+    "spn007_hub_direct_sum": [
+      {
+        "n": 14,
+        "raw_blocks": [
+          14
+        ],
+        "status": "EXACT_HUB_DIRECT_SUM",
+        "n_qubits": 14,
+        "n_hubs": 2,
+        "hub_branches": 4,
+        "block_dims": [
+          6,
+          6
+        ],
+        "exact_gap": 192,
+        "elapsed_ms": 25.35,
+        "verified_exact": true
+      },
+      {
+        "n": 38,
+        "raw_blocks": [
+          38
+        ],
+        "status": "EXACT_HUB_DIRECT_SUM",
+        "n_qubits": 38,
+        "n_hubs": 2,
+        "hub_branches": 4,
+        "block_dims": [
+          12,
+          12,
+          12
+        ],
+        "exact_gap": 180224,
+        "elapsed_ms": 5883.8
+      },
+      {
+        "n": 50,
+        "raw_blocks": [
+          50
+        ],
+        "status": "EXACT_HUB_DIRECT_SUM",
+        "n_qubits": 50,
+        "n_hubs": 2,
+        "hub_branches": 4,
+        "block_dims": [
+          12,
+          12,
+          12,
+          12
+        ],
+        "exact_gap": 3145728,
+        "elapsed_ms": 25345.69
+      }
+    ],
+    "dgn019_unstructured_folding": [
+      {
+        "n": 16,
+        "h": 7,
+        "r": 9,
+        "pencil_max_dim": 21,
+        "pencil_rank_dM": 9,
+        "exact_lane_fold_factor": 1,
+        "evaluated_slices": 512,
+        "exhaustive": true,
+        "vanishing_fraction": 0.5977,
+        "v2_valuation_histogram": {
+          "4": 194,
+          "5": 12
+        },
+        "elapsed_ms": 356.62
+      },
+      {
+        "n": 18,
+        "h": 7,
+        "r": 11,
+        "pencil_max_dim": 21,
+        "pencil_rank_dM": 11,
+        "exact_lane_fold_factor": 1,
+        "evaluated_slices": 2048,
+        "exhaustive": true,
+        "vanishing_fraction": 0.5596,
+        "v2_valuation_histogram": {
+          "4": 856,
+          "5": 46
+        },
+        "elapsed_ms": 594.98
+      },
+      {
+        "n": 20,
+        "h": 8,
+        "r": 12,
+        "pencil_max_dim": 28,
+        "pencil_rank_dM": 12,
+        "exact_lane_fold_factor": 1,
+        "evaluated_slices": 4096,
+        "exhaustive": true,
+        "vanishing_fraction": 0.4304,
+        "v2_valuation_histogram": {
+          "4": 1724,
+          "5": 605,
+          "6": 4
+        },
+        "elapsed_ms": 778.7
+      },
+      {
+        "n": 22,
+        "h": 8,
+        "r": 14,
+        "pencil_max_dim": 28,
+        "pencil_rank_dM": 14,
+        "exact_lane_fold_factor": 1,
+        "evaluated_slices": 16384,
+        "exhaustive": true,
+        "vanishing_fraction": 0.4363,
+        "v2_valuation_histogram": {
+          "4": 6944,
+          "5": 2264,
+          "6": 27
+        },
+        "elapsed_ms": 1464.2
+      },
+      {
+        "n": 24,
+        "h": 8,
+        "r": 16,
+        "pencil_max_dim": 28,
+        "pencil_rank_dM": 16,
+        "exact_lane_fold_factor": 1,
+        "evaluated_slices": 8192,
+        "exhaustive": false,
+        "vanishing_fraction": 0.4413,
+        "v2_valuation_histogram": {
+          "4": 3429,
+          "5": 1142,
+          "6": 6
+        },
+        "elapsed_ms": 1741.45
+      }
+    ]
+  }
+}

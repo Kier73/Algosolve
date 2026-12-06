@@ -1,0 +1,139 @@
+{
+  "MetaLoop": {
+    "calls": 1,
+    "regime_wins": {
+      "STRUCTURED_POLYNOMIAL_CASCADE": 1
+    },
+    "total_ms": 767.166,
+    "wins": 1
+  },
+  "Perspective1": {
+    "calls": 2,
+    "regime_wins": {
+      "STRUCTURED_POLYNOMIAL_CASCADE": 1,
+      "SYMMETRIC_ORBIT_DECOMPOSABLE": 1
+    },
+    "total_ms": 7.348,
+    "wins": 2
+  },
+  "Perspective10": {
+    "calls": 1,
+    "regime_wins": {
+      "STRUCTURED_POLYNOMIAL_CASCADE": 1
+    },
+    "total_ms": 5.53,
+    "wins": 1
+  },
+  "Perspective11": {
+    "calls": 1,
+    "regime_wins": {
+      "SPECTRAL_SPIN_GLASS_SDP": 1
+    },
+    "total_ms": 1.962,
+    "wins": 1
+  },
+  "Perspective12": {
+    "calls": 1,
+    "regime_wins": {
+      "SPECTRAL_SPIN_GLASS_SDP": 1
+    },
+    "total_ms": 2.19,
+    "wins": 1
+  },
+  "Perspective13": {
+    "calls": 1,
+    "regime_wins": {
+      "SYMMETRIC_ORBIT_DECOMPOSABLE": 1
+    },
+    "total_ms": 11.039,
+    "wins": 1
+  },
+  "Perspective14": {
+    "calls": 1,
+    "regime_wins": {
+      "GENERIC": 1
+    },
+    "total_ms": 1.014,
+    "wins": 1
+  },
+  "Perspective15": {
+    "calls": 1,
+    "regime_wins": {
+      "STRUCTURED_POLYNOMIAL_CASCADE": 1
+    },
+    "total_ms": 0.433,
+    "wins": 1
+  },
+  "Perspective16": {
+    "calls": 1,
+    "regime_wins": {
+      "CARDINALITY_MUTEX_LATTICE": 1
+    },
+    "total_ms": 1000.696,
+    "wins": 1
+  },
+  "Perspective2": {
+    "calls": 1,
+    "regime_wins": {
+      "CONTINUOUS_ODE_CONTROL": 1
+    },
+    "total_ms": 2825.614,
+    "wins": 1
+  },
+  "Perspective3": {
+    "calls": 1,
+    "regime_wins": {
+      "CARDINALITY_MUTEX_LATTICE": 1
+    },
+    "total_ms": 10.597,
+    "wins": 1
+  },
+  "Perspective4": {
+    "calls": 1,
+    "regime_wins": {
+      "ALGEBRAIC_NONLINEAR_DEG2": 1
+    },
+    "total_ms": 2.398,
+    "wins": 1
+  },
+  "Perspective5": {
+    "calls": 1,
+    "regime_wins": {
+      "RANDOM_CRITICAL_FROZEN": 1
+    },
+    "total_ms": 32.005,
+    "wins": 1
+  },
+  "Perspective6": {
+    "calls": 1,
+    "regime_wins": {
+      "SPECTRAL_SPIN_GLASS_SDP": 1
+    },
+    "total_ms": 6.229,
+    "wins": 1
+  },
+  "Perspective7": {
+    "calls": 1,
+    "regime_wins": {
+      "STRUCTURED_POLYNOMIAL_CASCADE": 1
+    },
+    "total_ms": 1.564,
+    "wins": 1
+  },
+  "Perspective8": {
+    "calls": 1,
+    "regime_wins": {
+      "CARDINALITY_MUTEX_LATTICE": 1
+    },
+    "total_ms": 12.941,
+    "wins": 1
+  },
+  "Perspective9": {
+    "calls": 1,
+    "regime_wins": {
+      "RANDOM_CRITICAL_FROZEN": 1
+    },
+    "total_ms": 22.676,
+    "wins": 1
+  }
+}

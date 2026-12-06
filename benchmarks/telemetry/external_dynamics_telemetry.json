@@ -1,0 +1,149 @@
+{
+  "exp_a_galois_and_cipher": [
+    {
+      "family": "Tr(x^7) F_2^12",
+      "n": 12,
+      "triples": 114,
+      "h": 6,
+      "exact_sum": -48,
+      "ms": 0.7
+    },
+    {
+      "family": "Tr(x^7) F_2^14",
+      "n": 14,
+      "triples": 180,
+      "h": 7,
+      "exact_sum": 0,
+      "ms": 1.61
+    },
+    {
+      "family": "Tr(x^7) F_2^16",
+      "n": 16,
+      "triples": 259,
+      "h": 7,
+      "exact_sum": 0,
+      "ms": 1.76
+    },
+    {
+      "family": "Shift-Cipher n=36",
+      "n": 36,
+      "h": 13,
+      "exact_sum": 0,
+      "ms": 1408.05
+    }
+  ],
+  "exp_b_combinatorics": [
+    {
+      "name": "VdW W(2;3,4) N=17",
+      "status": "SAT",
+      "vars": 17,
+      "clauses": 104,
+      "conflicts": 1,
+      "ms": 0.188
+    },
+    {
+      "name": "VdW W(2;3,4) N=18",
+      "status": "UNSAT",
+      "vars": 18,
+      "clauses": 117,
+      "conflicts": 30,
+      "ms": 0.144
+    },
+    {
+      "name": "VdW W(2;3,5) N=21",
+      "status": "SAT",
+      "vars": 21,
+      "clauses": 145,
+      "conflicts": 47,
+      "ms": 0.174
+    },
+    {
+      "name": "VdW W(2;3,5) N=22",
+      "status": "UNSAT",
+      "vars": 22,
+      "clauses": 160,
+      "conflicts": 105,
+      "ms": 0.31
+    },
+    {
+      "name": "Ramsey R(3,4) K_8",
+      "status": "SAT",
+      "vars": 28,
+      "clauses": 126,
+      "conflicts": 27,
+      "ms": 0.123
+    },
+    {
+      "name": "Ramsey R(3,4) K_9",
+      "status": "UNSAT",
+      "vars": 36,
+      "clauses": 210,
+      "conflicts": 11643,
+      "ms": 174.975
+    }
+  ],
+  "exp_c_ising_frustration": [
+    {
+      "lattice": "3x6",
+      "N": 18,
+      "div3": true,
+      "h": 9,
+      "ratio": 0.5,
+      "exact_Z": -192,
+      "ms": 0.53
+    },
+    {
+      "lattice": "3x7",
+      "N": 21,
+      "div3": false,
+      "h": 10,
+      "ratio": 0.4762,
+      "exact_Z": -768,
+      "ms": 0.98
+    },
+    {
+      "lattice": "6x6",
+      "N": 36,
+      "div3": true,
+      "h": 12,
+      "ratio": 0.3333,
+      "exact_Z": -774144,
+      "ms": 2706.93
+    }
+  ],
+  "exp_d_steane_qec_scaling": [
+    {
+      "blocks": 4,
+      "n_qubits": 28,
+      "raw_t": 49,
+      "fused_t": 49,
+      "raw_w": 12,
+      "opt_w": 9,
+      "peak_w": 9,
+      "prob": 0.009457589391300009,
+      "ms": 7.36
+    },
+    {
+      "blocks": 7,
+      "n_qubits": 49,
+      "raw_t": 70,
+      "fused_t": 70,
+      "raw_w": 21,
+      "opt_w": 15,
+      "peak_w": 15,
+      "prob": 0.0010467431095676086,
+      "ms": 23.0
+    },
+    {
+      "blocks": 9,
+      "n_qubits": 63,
+      "raw_t": 84,
+      "fused_t": 84,
+      "raw_w": 27,
+      "opt_w": 19,
+      "peak_w": 19,
+      "prob": 0.00024129401392971025,
+      "ms": 48.35
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+[
+  {
+    "n_qubits": 64,
+    "ambient_pauli_dim": 128,
+    "quotient_dim_W_plus": 2,
+    "compression_ratio": 64.0,
+    "active_qubits": 3,
+    "active_t_gates": 1,
+    "bypassed_t_gates": 59,
+    "elapsed_ms": 0.434,
+    "pauli_peak_terms": 2,
+    "pauli_norm_sq": 1.0,
+    "regime": "1D_brickwork",
+    "t_count": 60
+  },
+  {
+    "n_qubits": 64,
+    "ambient_pauli_dim": 128,
+    "quotient_dim_W_plus": 8,
+    "compression_ratio": 16.0,
+    "active_qubits": 13,
+    "active_t_gates": 7,
+    "bypassed_t_gates": 193,
+    "elapsed_ms": 1.444,
+    "pauli_peak_terms": 52,
+    "pauli_norm_sq": 1.0,
+    "regime": "1D_brickwork",
+    "t_count": 200
+  },
+  {
+    "n_qubits": 64,
+    "ambient_pauli_dim": 128,
+    "quotient_dim_W_plus": 3,
+    "compression_ratio": 42.67,
+    "active_qubits": 5,
+    "active_t_gates": 2,
+    "bypassed_t_gates": 118,
+    "elapsed_ms": 1.245,
+    "pauli_peak_terms": 3,
+    "pauli_norm_sq": 1.0,
+    "regime": "block_code_64q",
+    "t_count": 120
+  },
+  {
+    "n_qubits": 64,
+    "ambient_pauli_dim": 128,
+    "quotient_dim_W_plus": 5,
+    "compression_ratio": 25.6,
+    "active_qubits": 21,
+    "active_t_gates": 4,
+    "bypassed_t_gates": 71,
+    "elapsed_ms": 0.67,
+    "pauli_peak_terms": 16,
+    "pauli_norm_sq": 1.0,
+    "regime": "all_to_all_scrambling",
+    "t_count": 75
+  },
+  {
+    "n_qubits": 64,
+    "ambient_pauli_dim": 128,
+    "quotient_dim_W_plus": 47,
+    "compression_ratio": 2.72,
+    "active_qubits": 64,
+    "active_t_gates": 46,
+    "bypassed_t_gates": 44,
+    "elapsed_ms": 5.735,
+    "pauli_peak_terms": 2097152,
+    "pauli_norm_sq": 0.51312,
+    "regime": "all_to_all_scrambling",
+    "t_count": 90
+  }
+]

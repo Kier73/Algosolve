@@ -1,0 +1,190 @@
+{
+  "phase": 8,
+  "title": "SAT/UNSAT-Fused Phase 8: Bit-Sliced SG-009 (64q T=105 in 512MB RAM), Conjecture-28 Kernel Geometry & SAT Gauss Subcube Pruning",
+  "phase8a_bitsliced_sg009": [
+    {
+      "n_qubits": 64,
+      "n_t": 90,
+      "rc": 0,
+      "n_slices": 3,
+      "total_cubes": 8,
+      "pruned_zero_cubes": 0,
+      "raw_w": 24,
+      "opt_w": 23,
+      "sliced_peak_w": 20,
+      "ram_mb": 16.0,
+      "prob": 8.9230673323397e-07,
+      "c_ms": 221.55,
+      "total_ms": 383.07
+    },
+    {
+      "n_qubits": 64,
+      "n_t": 105,
+      "rc": 0,
+      "n_slices": 4,
+      "total_cubes": 16,
+      "pruned_zero_cubes": 0,
+      "raw_w": 30,
+      "opt_w": 29,
+      "sliced_peak_w": 25,
+      "ram_mb": 512.0,
+      "prob": 4.7599212735049117e-07,
+      "c_ms": 30241.31,
+      "total_ms": 30484.86
+    },
+    {
+      "n_qubits": 64,
+      "n_t": 110,
+      "rc": -1,
+      "n_slices": 5,
+      "total_cubes": 32,
+      "pruned_zero_cubes": 0,
+      "raw_w": 38,
+      "opt_w": 37,
+      "sliced_peak_w": 27,
+      "ram_mb": 2048.0,
+      "prob": 0.0,
+      "c_ms": 2457.89,
+      "total_ms": 2804.15
+    },
+    {
+      "n_qubits": 64,
+      "n_t": 115,
+      "rc": -1,
+      "n_slices": 6,
+      "total_cubes": 64,
+      "pruned_zero_cubes": 0,
+      "raw_w": 45,
+      "opt_w": 43,
+      "sliced_peak_w": 27,
+      "ram_mb": 2048.0,
+      "prob": 0.0,
+      "c_ms": 720.71,
+      "total_ms": 1175.43
+    }
+  ],
+  "phase8b_c28_2hop_and_kernel_geometry": {
+    "runs": [
+      {
+        "n": 18,
+        "h": 9,
+        "ratio": 0.5,
+        "recovered_dim": 0,
+        "iso_verified": false,
+        "secret_overlap": 0,
+        "trials_used": 4373017,
+        "corank6_hits": 6426,
+        "avalanche_calls": 76148,
+        "elapsed_ms": 10001.05,
+        "trials_per_sec": 437255.8
+      },
+      {
+        "n": 20,
+        "h": 10,
+        "ratio": 0.5,
+        "recovered_dim": 0,
+        "iso_verified": false,
+        "secret_overlap": 0,
+        "trials_used": 3949936,
+        "corank6_hits": 5412,
+        "avalanche_calls": 64029,
+        "elapsed_ms": 12003.51,
+        "trials_per_sec": 329065.2
+      },
+      {
+        "n": 22,
+        "h": 11,
+        "ratio": 0.5,
+        "recovered_dim": 0,
+        "iso_verified": false,
+        "secret_overlap": 0,
+        "trials_used": 3418946,
+        "corank6_hits": 4653,
+        "avalanche_calls": 55032,
+        "elapsed_ms": 15010.68,
+        "trials_per_sec": 227767.6
+      },
+      {
+        "n": 24,
+        "h": 12,
+        "ratio": 0.5,
+        "recovered_dim": 0,
+        "iso_verified": false,
+        "secret_overlap": 0,
+        "trials_used": 3607403,
+        "corank6_hits": 4957,
+        "avalanche_calls": 58625,
+        "elapsed_ms": 20015.58,
+        "trials_per_sec": 180229.8
+      },
+      {
+        "n": 26,
+        "h": 13,
+        "ratio": 0.5,
+        "recovered_dim": 0,
+        "iso_verified": false,
+        "secret_overlap": 0,
+        "trials_used": 3664308,
+        "corank6_hits": 5066,
+        "avalanche_calls": 59982,
+        "elapsed_ms": 25011.34,
+        "trials_per_sec": 146505.9
+      }
+    ],
+    "exact_n20_h10_cr6_secret_geometry": {
+      "secret_cr6_count": 9,
+      "dim_Kx_intersect_V_all_9": 3,
+      "nonzero_cosets_in_V_vs_Kx_mod_x": "3 / 31 (9.68%)"
+    }
+  },
+  "phase8c_sat_gauss_subcube_pruner": [
+    {
+      "n": 14,
+      "h": 7,
+      "r": 7,
+      "exact_gap": 0,
+      "total_leaves": 128,
+      "leaves_evaluated": 125,
+      "subcube_pruned": 2,
+      "unit_prop_pruned": 1,
+      "total_pruned_pct": 2.34,
+      "elapsed_ms": 313.45
+    },
+    {
+      "n": 16,
+      "h": 7,
+      "r": 9,
+      "exact_gap": -256,
+      "total_leaves": 512,
+      "leaves_evaluated": 508,
+      "subcube_pruned": 2,
+      "unit_prop_pruned": 2,
+      "total_pruned_pct": 0.78,
+      "elapsed_ms": 423.26
+    },
+    {
+      "n": 18,
+      "h": 7,
+      "r": 11,
+      "exact_gap": 448,
+      "total_leaves": 2048,
+      "leaves_evaluated": 2036,
+      "subcube_pruned": 4,
+      "unit_prop_pruned": 8,
+      "total_pruned_pct": 0.59,
+      "elapsed_ms": 612.75
+    },
+    {
+      "n": 20,
+      "h": 8,
+      "r": 12,
+      "exact_gap": 384,
+      "total_leaves": 4096,
+      "leaves_evaluated": 4096,
+      "subcube_pruned": 0,
+      "unit_prop_pruned": 0,
+      "total_pruned_pct": 0.0,
+      "elapsed_ms": 867.61
+    }
+  ]
+}
