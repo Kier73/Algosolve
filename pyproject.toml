@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "algosolve"
-version = "9.2.0"
+version = "9.3.0"
 description = "Multi-perspective C11+OpenMP and Python solver uniting RadialCascade, Mirror Negotiation, Extended-Frege Concept Synthesis, and Open Invariant Taxonomy."
 readme = "README.md"
 license = "MIT"

@@ -1,5 +1,5 @@
 """AlgoSolve: Standalone Algebraic Hybrid Compute Engine (C11+OpenMP & Python)."""
-__version__ = "9.2.0"
+__version__ = "9.3.0"
 
 from .gf2 import gf2_complete_basis, gf2_nullspace, gf2_rank
 from .sat import extract_semantic_xors, parse_dimacs, solve_cnf, solve_cnf_hybrid
@@ -125,6 +125,14 @@ from .radial_cascade import (
     measure_shell_curvature,
     radial_solve,
 )
+from .routing_calibrator import (
+    DEFAULT_RUNTIME_CALIBRATOR,
+    FEATURE_DIM as ROUTING_FEATURE_DIM,
+    FEATURE_NAMES as ROUTING_FEATURE_NAMES,
+    InvariantRuntimeCalibrator,
+    PerspectivePrediction,
+    extract_routing_features,
+)
 from .invariant_taxonomy import (
     DEFAULT_INVARIANT_TAXONOMY,
     InvariantRecord,
@@ -161,6 +169,12 @@ __all__.extend([
     "RadialShellTelemetry",
     "measure_shell_curvature",
     "radial_solve",
+    "InvariantRuntimeCalibrator",
+    "DEFAULT_RUNTIME_CALIBRATOR",
+    "PerspectivePrediction",
+    "extract_routing_features",
+    "ROUTING_FEATURE_DIM",
+    "ROUTING_FEATURE_NAMES",
     "synthesize_relational_composition_er",
     "VantagePointResult",
     "syzygy_teleport_f2",

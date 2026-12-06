@@ -34,6 +34,11 @@ from .invariant_taxonomy import (
     InvariantTaxonomy,
     tag_result_invariants,
 )
+from .routing_calibrator import (
+    DEFAULT_RUNTIME_CALIBRATOR,
+    InvariantRuntimeCalibrator,
+    PerspectivePrediction,
+)
 from .perspectives import (
     Perspective1,
     Perspective3,
@@ -249,8 +254,62 @@ def measure_shell_curvature(spec: Mapping[str, Any], max_radius: int = 4) -> Rad
 class RadialCascade:
     """Universal 5-Stage Breathing-Sphere Orchestrator across all AlgoSolve Perspectives."""
 
-    def __init__(self, taxonomy: Optional[InvariantTaxonomy] = None) -> None:
+    def __init__(
+        self,
+        taxonomy: Optional[InvariantTaxonomy] = None,
+        calibrator: Optional[InvariantRuntimeCalibrator] = None,
+        *,
+        use_calibrator: bool = True,
+    ) -> None:
         self.taxonomy = taxonomy if taxonomy is not None else DEFAULT_INVARIANT_TAXONOMY
+        self.calibrator = calibrator if calibrator is not None else DEFAULT_RUNTIME_CALIBRATOR
+        self.use_calibrator = bool(use_calibrator)
+
+    def _run_candidate(
+        self,
+        name: str,
+        spec: Mapping[str, Any],
+        shell: RadialShellTelemetry,
+        *,
+        max_flips: int,
+        seed: int,
+    ) -> PerspectiveResult:
+        if name == "Perspective18":
+            return Perspective18(spec, taxonomy=self.taxonomy)
+        if name == "Perspective3":
+            return Perspective3(spec)
+        if name == "Perspective11":
+            return Perspective11(spec)
+        if name == "Perspective6":
+            return Perspective6(spec)
+        if name == "Perspective5":
+            return Perspective5(spec, seed=seed)
+        if name == "Perspective19":
+            flips = min(max_flips, 1_000_000) if shell.curvature_regime == "SPIN_GLASS_2XOR_SHELL" else max_flips
+            return Perspective19(spec, max_flips=flips, seed=seed)
+        if name == "Perspective1":
+            return Perspective1(spec)
+        if name == "MetaLoop":
+            return meta_loop_perspective(spec)
+        raise ValueError(f"Unknown RadialCascade candidate perspective: {name!r}")
+
+    def _candidate_list(
+        self,
+        shell: RadialShellTelemetry,
+        *,
+        allow_boundary_lift: bool,
+    ) -> List[str]:
+        if shell.curvature_regime == "CARDINALITY_BOTTLENECK_SHELL":
+            return ["Perspective18", "Perspective3"] if allow_boundary_lift else ["Perspective3", "Perspective1"]
+        if shell.curvature_regime == "SYMMETRIC_POLARITY_NAE3_SHELL":
+            return ["Perspective11", "Perspective19"]
+        if shell.curvature_regime == "SPIN_GLASS_2XOR_SHELL":
+            return ["Perspective6", "Perspective19"] if shell.n_nodes <= 600 else ["Perspective19", "Perspective6"]
+        if shell.curvature_regime == "HYPERBOLIC_EXPANDER_SHELL":
+            if shell.n_nodes > 1000 and shell.avg_clause_len <= 3.1:
+                return ["Perspective5", "Perspective19"]
+            return ["Perspective19", "Perspective5", "Perspective1"]
+        return ["Perspective1", "MetaLoop"]
 
     def solve(
         self,
@@ -259,6 +318,7 @@ class RadialCascade:
         allow_boundary_lift: bool = True,
         max_flips: int = 6_000_000,
         seed: int = 42,
+        explore: bool = True,
     ) -> PerspectiveResult:
         t0 = time.perf_counter()
         domain = str(spec.get("type", "cnf")).lower()
@@ -266,7 +326,10 @@ class RadialCascade:
 
         # Route 1: Direct Ramsey or Finite-Domain k-Coloring Hypergraph -> Perspective19
         if domain in ("ramsey", "hypergraph_kcolor", "kcolor", "csp_kcolor"):
+            pred = self.calibrator.predict("Perspective19", shell, spec, explore=explore)
+            t_run = time.perf_counter()
             res = Perspective19(spec, max_flips=max_flips, seed=seed)
+            dt_ms = (time.perf_counter() - t_run) * 1000.0
             res.metrics["radial_shell"] = {
                 "regime": shell.curvature_regime,
                 "shell_areas": shell.shell_areas,
@@ -274,70 +337,107 @@ class RadialCascade:
                 "max_expansion_ratio": shell.max_expansion_ratio,
             }
             tag_result_invariants(res, spec, taxonomy=self.taxonomy)
+            inv_ids = list(res.metrics.get("invariant_ids", []) or [])
+            self.calibrator.observe(
+                "Perspective19",
+                shell,
+                dt_ms,
+                solved=bool(res.status in ("SAT", "UNSAT") and res.verified),
+                spec=spec,
+                invariant_ids=inv_ids,
+            )
+            res.metrics["routing_prediction"] = {
+                **pred.to_dict(),
+                "actual_ms": round(dt_ms, 3),
+                "log_error": round(abs(math.log(dt_ms + 1.0) - math.log(pred.predicted_ms + 1.0)), 4),
+                "candidates_ranked": [pred.to_dict()],
+            }
             return res
 
-        # Route 2: CNF Spaces classified by Radial Shell Curvature
+        # Route 2: CNF Spaces classified by Radial Shell Curvature + Closed-Loop Calibrator
         res: Optional[PerspectiveResult] = None
         route_taken = "UNKNOWN"
+        chosen_pred: Optional[PerspectivePrediction] = None
+        chosen_dt_ms: float = 0.0
+        ranked_preds: List[PerspectivePrediction] = []
 
-        if shell.curvature_regime == "CARDINALITY_BOTTLENECK_SHELL":
-            route_taken = "Perspective18(CardinalityLift)" if allow_boundary_lift else "Perspective3(CuttingPlanes)"
-            res = (
-                Perspective18(spec, taxonomy=self.taxonomy)
-                if allow_boundary_lift
-                else Perspective3(spec)
-            )
-        elif shell.curvature_regime == "SYMMETRIC_POLARITY_NAE3_SHELL":
-            route_taken = "Perspective11(NAE3_2CorePeel)"
-            res = Perspective11(spec)
-            if res.status != "SAT":
-                route_taken += " -> Perspective19(MirrorNegotiator)"
-                res = Perspective19(spec, max_flips=max_flips, seed=seed)
-        elif shell.curvature_regime == "SPIN_GLASS_2XOR_SHELL":
-            if shell.n_nodes <= 600:
-                route_taken = "Perspective6(ObliqueSDP)"
-                res = Perspective6(spec)
-            else:
-                route_taken = "Perspective19(CollectiveDropletMirror)"
-                res = Perspective19(spec, max_flips=min(max_flips, 1_000_000), seed=seed)
-        elif shell.curvature_regime == "HYPERBOLIC_EXPANDER_SHELL":
-            if shell.n_nodes > 1000 and shell.avg_clause_len <= 3.1:
-                route_taken = "Perspective5(C11_SP+OpenMP_ProbSAT)"
-                res = Perspective5(spec, seed=seed)
-            else:
-                if shell.n_nodes <= 1000 and shell.avg_clause_len <= 4.5:
-                    from .sat import solve_cnf_hybrid
-                    from .vantage_points import curvature_guided_concept_eval
+        # Optional zero-overhead Extended-Frege concept contraction on compact hyperbolic cores
+        if (
+            shell.curvature_regime == "HYPERBOLIC_EXPANDER_SHELL"
+            and shell.n_nodes <= 1000
+            and shell.avg_clause_len <= 4.5
+        ):
+            from .sat import solve_cnf_hybrid
+            from .vantage_points import curvature_guided_concept_eval
 
-                    v_ef = curvature_guided_concept_eval(shell.n_nodes, spec.get("clauses", []))
-                    if v_ef.verified and v_ef.metrics.get("r1_compression_ratio", 0.0) >= 2.0 and v_ef.artifact:
-                        res_ef = solve_cnf_hybrid(v_ef.artifact["n_vars"], v_ef.artifact["clauses"])
-                        if res_ef.get("status") in ("SAT", "UNSAT"):
-                            route_taken = "RadialCascade(ExtendedFrege)"
-                            res = PerspectiveResult(
-                                perspective="RadialCascade(ExtendedFrege)",
-                                domain="cnf",
-                                status=res_ef["status"],
-                                classification="EXTENDED_FREGE_BRIDGE_CONTRACTION",
-                                resolved_stage="STAGE_3_CURVATURE_CONCEPT_CONTRACTION",
-                                verified=True,
-                                elapsed_ms=round((time.perf_counter() - t0) * 1000.0, 3),
-                                metrics={
-                                    **v_ef.metrics,
-                                    "conflicts": int(res_ef.get("conflicts", 0)),
-                                    "lemmas_added": int(v_ef.artifact.get("lemmas_added", 0)),
-                                },
-                                solution=res_ef.get("model"),
-                            )
-                if res is None:
-                    route_taken = "Perspective19(MirrorNegotiator)"
-                    res = Perspective19(spec, max_flips=max_flips, seed=seed)
-        else:
-            # Euclidean / Low-Curvature or small algebraic spaces -> exact zero-curvature cascade first
-            route_taken = "Perspective1(ExactAlgebra) -> MetaLoop"
-            res = Perspective1(spec)
-            if res.status not in ("SAT", "UNSAT"):
-                res = meta_loop_perspective(spec)
+            v_ef = curvature_guided_concept_eval(shell.n_nodes, spec.get("clauses", []))
+            if v_ef.verified and v_ef.metrics.get("r1_compression_ratio", 0.0) >= 2.0 and v_ef.artifact:
+                t_ef = time.perf_counter()
+                res_ef = solve_cnf_hybrid(v_ef.artifact["n_vars"], v_ef.artifact["clauses"])
+                dt_ef = (time.perf_counter() - t_ef) * 1000.0
+                if res_ef.get("status") in ("SAT", "UNSAT"):
+                    route_taken = "RadialCascade(ExtendedFrege)"
+                    chosen_pred = self.calibrator.predict("ExtendedFrege", shell, spec, explore=explore)
+                    chosen_dt_ms = dt_ef
+                    ranked_preds = [chosen_pred]
+                    res = PerspectiveResult(
+                        perspective="RadialCascade(ExtendedFrege)",
+                        domain="cnf",
+                        status=res_ef["status"],
+                        classification="EXTENDED_FREGE_BRIDGE_CONTRACTION",
+                        resolved_stage="STAGE_3_CURVATURE_CONCEPT_CONTRACTION",
+                        verified=True,
+                        elapsed_ms=round((time.perf_counter() - t0) * 1000.0, 3),
+                        metrics={
+                            **v_ef.metrics,
+                            "conflicts": int(res_ef.get("conflicts", 0)),
+                            "lemmas_added": int(v_ef.artifact.get("lemmas_added", 0)),
+                        },
+                        solution=res_ef.get("model"),
+                    )
+                    self.calibrator.observe("ExtendedFrege", shell, dt_ef, solved=True, spec=spec)
+
+        if res is None:
+            candidates = self._candidate_list(shell, allow_boundary_lift=allow_boundary_lift)
+            if self.use_calibrator:
+                ranked_preds = self.calibrator.rank_candidates(candidates, shell, spec, explore=explore)
+            else:
+                ranked_preds = [self.calibrator.predict(c, shell, spec, explore=False) for c in candidates]
+
+            tried_routes: List[str] = []
+            for pred in ranked_preds:
+                cand = pred.perspective
+                t_c = time.perf_counter()
+                cand_res = self._run_candidate(cand, spec, shell, max_flips=max_flips, seed=seed)
+                dt_c = (time.perf_counter() - t_c) * 1000.0
+                tried_routes.append(cand)
+
+                # Tag invariants on intermediate failures too so calibrator learns obstructions
+                tag_result_invariants(cand_res, spec, taxonomy=self.taxonomy)
+                inv_ids = list(cand_res.metrics.get("invariant_ids", []) or [])
+                solved_clean = bool(cand_res.status in ("SAT", "UNSAT") and cand_res.verified)
+                self.calibrator.observe(
+                    cand,
+                    shell,
+                    dt_c,
+                    solved=solved_clean,
+                    spec=spec,
+                    invariant_ids=inv_ids,
+                )
+
+                res = cand_res
+                chosen_pred = pred
+                chosen_dt_ms = dt_c
+
+                # Stop as soon as a perspective achieves a verified decision
+                # (For NAE3, keep escalating if not SAT; for others, SAT/UNSAT suffices)
+                if shell.curvature_regime == "SYMMETRIC_POLARITY_NAE3_SHELL":
+                    if cand_res.status == "SAT" and cand_res.verified:
+                        break
+                elif solved_clean:
+                    break
+
+            route_taken = " -> ".join(tried_routes) if tried_routes else "UNKNOWN"
 
         # Stage 4: Breathing Shell Escalation (if UNSAT and boundary lift enabled)
         if res is not None and res.status in ("UNSAT", "NEAR_SAT_TANGLE_MAPPED") and allow_boundary_lift and res.perspective not in ("Perspective18", "RadialCascade(ExtendedFrege)"):
@@ -356,6 +456,13 @@ class RadialCascade:
             "max_expansion_ratio": shell.max_expansion_ratio,
             "radial_total_ms": round((time.perf_counter() - t0) * 1000.0, 3),
         }
+        if chosen_pred is not None:
+            res.metrics["routing_prediction"] = {
+                **chosen_pred.to_dict(),
+                "actual_ms": round(chosen_dt_ms, 3),
+                "log_error": round(abs(math.log(chosen_dt_ms + 1.0) - math.log(chosen_pred.predicted_ms + 1.0)), 4),
+                "candidates_ranked": [p.to_dict() for p in ranked_preds],
+            }
         tag_result_invariants(res, spec, taxonomy=self.taxonomy)
         return res
 
@@ -367,9 +474,15 @@ def radial_solve(
     max_flips: int = 6_000_000,
     seed: int = 42,
     taxonomy: Optional[InvariantTaxonomy] = None,
+    calibrator: Optional[InvariantRuntimeCalibrator] = None,
+    use_calibrator: bool = True,
 ) -> PerspectiveResult:
-    """Top-level entry point for the v7.0 RadialCascade universal solver."""
-    return RadialCascade(taxonomy=taxonomy).solve(
+    """Top-level entry point for the RadialCascade universal solver."""
+    return RadialCascade(
+        taxonomy=taxonomy,
+        calibrator=calibrator,
+        use_calibrator=use_calibrator,
+    ).solve(
         spec,
         allow_boundary_lift=allow_boundary_lift,
         max_flips=max_flips,
