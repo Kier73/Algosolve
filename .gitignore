@@ -2,6 +2,9 @@ __pycache__/
 *.py[cod]
 *$py.class
 *.o
+*.obj
+*.lib
+*.exp
 *.so
 *.dylib
 *.dll

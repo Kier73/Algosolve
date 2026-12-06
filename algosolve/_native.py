@@ -19,7 +19,7 @@ def _resolve_lib_path() -> Path:
     if sys.platform == "darwin":
         candidates = ("libalgosolve.dylib", "libalgosolve.so")
     elif sys.platform == "win32":
-        candidates = ("libalgosolve.dll", "algosolve.dll", "libalgosolve.so")
+        candidates = ("libalgosolve.dll", "algosolve.dll")
     else:
         candidates = ("libalgosolve.so", "libalgosolve.dylib")
 

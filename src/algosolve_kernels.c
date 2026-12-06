@@ -12,7 +12,38 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef _OPENMP
 #include <omp.h>
+#endif
+
+#ifdef _WIN32
+#  define ALGO_API __declspec(dllexport)
+#else
+#  define ALGO_API
+#endif
+
+#ifdef _MSC_VER
+#  include <intrin.h>
+static inline int __builtin_ctz(unsigned int x) {
+    unsigned long idx = 0;
+    _BitScanForward(&idx, (unsigned long)x);
+    return (int)idx;
+}
+static inline int __builtin_ctzll(unsigned long long x) {
+    unsigned long idx = 0;
+    _BitScanForward64(&idx, x);
+    return (int)idx;
+}
+static inline int __builtin_popcount(unsigned int x) {
+    return (int)__popcnt(x);
+}
+static inline int __builtin_popcountll(unsigned long long x) {
+    return (int)__popcnt64(x);
+}
+static inline int __builtin_parityll(unsigned long long x) {
+    return (int)(__popcnt64(x) & 1ULL);
+}
+#endif
 
 static inline int ctz64(uint64_t x) { return __builtin_ctzll(x); }
 static inline int popc64(uint64_t x) { return __builtin_popcountll(x); }
@@ -198,7 +229,7 @@ static void cdcl_analyze(CDCL *S, int confl_cid, int *learnt, int *learnt_len, i
     *bt_lvl = max_lvl;
 }
 
-int algo_cdcl_solve(
+ALGO_API int algo_cdcl_solve(
     int n_vars, int n_clauses,
     const int *cl_off, const int *cl_len, const int *lits,
     int64_t max_conflicts,
@@ -370,7 +401,7 @@ static int cmp_top_desc(const void *a, const void *b) {
     return ((const TopCand *)b)->corank - ((const TopCand *)a)->corank;
 }
 
-int algo_find_isotropic_rref(
+ALGO_API int algo_find_isotropic_rref(
     int n, int h, const uint64_t *T_slice, double max_sec, int max_top_cands,
     uint64_t *out_basis, int64_t *out_nodes, int64_t *out_unsat
 ) {
@@ -381,8 +412,9 @@ int algo_find_isotropic_rref(
     if ((uint64_t)max_top_cands < total_m0) total_m0 = (uint64_t)max_top_cands;
     TopCand *cands = (TopCand *)malloc((size_t)total_m0 * sizeof(TopCand));
     if (!cands) return 0;
+    int64_t idx;
     #pragma omp parallel for schedule(static)
-    for (int64_t idx = 0; idx < (int64_t)total_m0; idx++) {
+    for (idx = 0; idx < (int64_t)total_m0; idx++) {
         uint64_t m0 = (r <= 14) ? (uint64_t)idx : (((uint64_t)idx * 0x9E3779B97F4A7C15ULL) >> (64 - r));
         uint64_t A0[64]; build_slice(n, T_slice, 1ULL | (m0 << h), A0);
         cands[idx].m0 = m0; cands[idx].corank = slice_corank(n, A0);
@@ -393,8 +425,9 @@ int algo_find_isotropic_rref(
     #pragma omp parallel
     {
         int64_t ln = 0, lu = 0;
+        int64_t idx;
         #pragma omp for schedule(dynamic, 1)
-        for (int64_t idx = 0; idx < (int64_t)total_m0; idx++) {
+        for (idx = 0; idx < (int64_t)total_m0; idx++) {
             if (global_found || global_timeout) continue;
             RRefWorker W; memset(&W, 0, sizeof(W));
             W.n = n; W.h = h; W.r = r; W.T_slice = T_slice;
@@ -462,7 +495,7 @@ static inline int64_t dickson_quad_gap(int h, const uint64_t *Q_in, uint64_t lin
     return cst ? -mag : mag;
 }
 
-int64_t algo_cubic_gauss_sum(
+ALGO_API int64_t algo_cubic_gauss_sum(
     int h, int r,
     const uint64_t *Q0,        /* h rows */
     const uint64_t *M_flat,    /* r * h rows */
@@ -474,8 +507,9 @@ int64_t algo_cubic_gauss_sum(
 ) {
     int64_t total_w = 1LL << r;
     int64_t total_sum = 0;
+    int64_t w;
     #pragma omp parallel for reduction(+:total_sum) schedule(static)
-    for (int64_t w = 0; w < total_w; w++) {
+    for (w = 0; w < total_w; w++) {
         uint64_t Qw[64];
         for (int a = 0; a < h; a++) Qw[a] = Q0[a];
         uint64_t Lw = L0;
@@ -589,16 +623,18 @@ static int eval_mf_slice(
         for (int i = 0; i < w; i++) if (parity64(wz & B[i])) zmask |= (1ULL << i);
 
         if (forced_mode[j] == 1) {
+            int64_t i;
             #pragma omp parallel for schedule(static) if (sz >= 4096)
-            for (size_t i = 0; i < sz; i++) {
+            for (i = 0; i < (int64_t)(sz); i++) {
                 double r = cre[i], im = cim[i];
                 cre[i] = ar * r - ai * im; cim[i] = ar * im + ai * r;
             }
             continue;
         }
         if (forced_mode[j] == 2) {
+            int64_t i;
             #pragma omp parallel for schedule(static) if (sz >= 4096)
-            for (size_t i = 0; i < sz; i++) {
+            for (i = 0; i < (int64_t)(sz); i++) {
                 int s = z0 ^ parity64(zmask & (uint64_t)i);
                 double bsr = s ? -bir : bir, bsi = s ? -bii : bii;
                 double r = cre[i], im = cim[i];
@@ -608,8 +644,9 @@ static int eval_mf_slice(
         }
         if (ux == 0) {
             double p0r = ar + bir, p0i = ai + bii, p1r = ar - bir, p1i = ai - bii;
+            int64_t i;
             #pragma omp parallel for schedule(static) if (sz >= 4096)
-            for (size_t i = 0; i < sz; i++) {
+            for (i = 0; i < (int64_t)(sz); i++) {
                 int s = z0 ^ parity64(zmask & (uint64_t)i);
                 double mr = s ? p1r : p0r, mi = s ? p1i : p0i;
                 double r = cre[i], im = cim[i];
@@ -624,8 +661,9 @@ static int eval_mf_slice(
         if (u_in_Fj) {
             if (u_in_V) {
                 int lb = ctz64(delta);
+                int64_t idx;
                 #pragma omp parallel for schedule(static) if (sz >= 4096)
-                for (size_t idx = 0; idx < sz; idx++) {
+                for (idx = 0; idx < (int64_t)(sz); idx++) {
                     if ((idx >> lb) & 1ULL) continue;
                     size_t idx2 = idx ^ (size_t)delta;
                     double r0 = cre[idx], i0 = cim[idx], r1 = cre[idx2], i1 = cim[idx2];
@@ -643,8 +681,9 @@ static int eval_mf_slice(
                 size_t nsz = sz << 1;
                 double *nre = (double *)malloc(nsz * sizeof(double)), *nim = (double *)malloc(nsz * sizeof(double));
                 if (!nre || !nim) { free(F); free(cre); free(cim); free(nre); free(nim); return -2; }
+                int64_t idx;
                 #pragma omp parallel for schedule(static) if (sz >= 4096)
-                for (size_t idx = 0; idx < sz; idx++) {
+                for (idx = 0; idx < (int64_t)(sz); idx++) {
                     double r = cre[idx], im = cim[idx];
                     nre[idx] = ar * r - ai * im; nim[idx] = ar * im + ai * r;
                     int s = z0 ^ parity64(zmask & (uint64_t)idx);
@@ -660,14 +699,16 @@ static int eval_mf_slice(
             for (int i = 0; i < w; i++) if (!b64_in(Fj, B[i])) fmask |= (1ULL << i);
             if (fmask == 0) {
                 if (f0 == 0) {
+                    int64_t i;
                     #pragma omp parallel for schedule(static) if (sz >= 4096)
-                    for (size_t i = 0; i < sz; i++) {
+                    for (i = 0; i < (int64_t)(sz); i++) {
                         double r = cre[i], im = cim[i];
                         cre[i] = ar * r - ai * im; cim[i] = ar * im + ai * r;
                     }
                 } else {
+                    int64_t i;
                     #pragma omp parallel for schedule(static) if (sz >= 4096)
-                    for (size_t i = 0; i < sz; i++) {
+                    for (i = 0; i < (int64_t)(sz); i++) {
                         int s = z0 ^ parity64(zmask & (uint64_t)i);
                         double bsr = s ? -bir : bir, bsi = s ? -bii : bii;
                         double r = cre[i], im = cim[i];
@@ -676,8 +717,9 @@ static int eval_mf_slice(
                     x0 ^= ux;
                 }
             } else if (!u_in_V) {
+                int64_t idx;
                 #pragma omp parallel for schedule(static) if (sz >= 4096)
-                for (size_t idx = 0; idx < sz; idx++) {
+                for (idx = 0; idx < (int64_t)(sz); idx++) {
                     int mf = f0 ^ parity64(fmask & (uint64_t)idx);
                     double r = cre[idx], im = cim[idx];
                     if (!mf) { cre[idx] = ar * r - ai * im; cim[idx] = ar * im + ai * r; }
@@ -695,8 +737,9 @@ static int eval_mf_slice(
                 double *nre = (double *)malloc(nsz * sizeof(double)), *nim = (double *)malloc(nsz * sizeof(double));
                 if (!nre || !nim) { free(F); free(cre); free(cim); free(nre); free(nim); return -2; }
                 uint64_t lm = (1ULL << p) - 1ULL, fnp = fmask & ~(1ULL << p);
+                int64_t c;
                 #pragma omp parallel for schedule(static) if (nsz >= 4096)
-                for (size_t c = 0; c < nsz; c++) {
+                for (c = 0; c < (int64_t)(nsz); c++) {
                     uint64_t base = ((uint64_t)c & lm) | (((uint64_t)c & ~lm) << 1);
                     int bp = f0 ^ parity64(fnp & base);
                     size_t is = (size_t)(base | ((uint64_t)bp << p)), ifl = is ^ (size_t)delta;
@@ -724,7 +767,7 @@ static int eval_mf_slice(
     return 0;
 }
 
-int algo_eval_mf_amplitude(
+ALGO_API int algo_eval_mf_amplitude(
     int m, const uint64_t *rot_ux, const uint64_t *rot_wz, const int *rot_k,
     int n_slices, const int *slice_indices, uint64_t target_y, int max_w,
     double *out_re, double *out_im, int *out_peak_w, int *out_pruned
@@ -796,12 +839,13 @@ static inline uint16_t f64_to_bf16_rne(double val) {
 }
 
 /* OpenMP BF16 Matrix-Vector multiply with binary64 accumulation (zero intermediate BF16/FP32 drift!) */
-void algo_bf16_matvec(
+ALGO_API void algo_bf16_matvec(
     int out_dim, int in_dim,
     const uint16_t *W_bf16, const float *x, float *y
 ) {
+    int r;
     #pragma omp parallel for schedule(static)
-    for (int r = 0; r < out_dim; r++) {
+    for (r = 0; r < out_dim; r++) {
         const uint16_t *row = W_bf16 + (size_t)r * (size_t)in_dim;
         double acc = 0.0;
         for (int c = 0; c < in_dim; c++) {
@@ -813,13 +857,14 @@ void algo_bf16_matvec(
 
 /* Exact-Rational-Round BF16 Linear Operator (structural-vision.operator.linear.bf16.exact-rational-round.v1):
  * Accumulates binary64 products of BF16 operands + optional BF16 bias, then rounds ONCE with exact RNE to BF16! */
-void algo_bf16_linear_rne(
+ALGO_API void algo_bf16_linear_rne(
     int out_dim, int in_dim,
     const uint16_t *W_bf16, const uint16_t *x_bf16, const uint16_t *b_bf16,
     uint16_t *y_bf16
 ) {
+    int r;
     #pragma omp parallel for schedule(static)
-    for (int r = 0; r < out_dim; r++) {
+    for (r = 0; r < out_dim; r++) {
         const uint16_t *row = W_bf16 + (size_t)r * (size_t)in_dim;
         double acc = b_bf16 ? (double)bf16_to_f32(b_bf16[r]) : 0.0;
         for (int c = 0; c < in_dim; c++) {
@@ -830,7 +875,7 @@ void algo_bf16_linear_rne(
 }
 
 /* OpenMP RMSNorm with Gemma (1 + weight) scaling: y_i = (x_i / rms) * (1 + w_i) */
-void algo_rmsnorm_gemma(
+ALGO_API void algo_rmsnorm_gemma(
     int dim, const float *x, const uint16_t *w_bf16, float eps, float *y
 ) {
     float ss = 0.0f;
@@ -842,10 +887,11 @@ void algo_rmsnorm_gemma(
 }
 
 /* OpenMP GeGLU activation: out[i] = gelu_tanh(gate[i]) * up[i] */
-void algo_geglu_tanh(int dim, const float *gate, const float *up, float *out) {
+ALGO_API void algo_geglu_tanh(int dim, const float *gate, const float *up, float *out) {
     const float k = 0.7978845608028654f; /* sqrt(2 / pi) */
+    int i;
     #pragma omp parallel for schedule(static) if (dim >= 1024)
-    for (int i = 0; i < dim; i++) {
+    for (i = 0; i < dim; i++) {
         float g = gate[i];
         float inner = k * (g + 0.044715f * g * g * g);
         float gelu = 0.5f * g * (1.0f + tanhf(inner));
@@ -1100,7 +1146,7 @@ static void f2p_reduce(
  *   out_basis_off: [max_dim + 1] offsets into out_basis_terms
  *   out_basis_terms: [max_out_terms] serialized monomial bitmasks of g_0..g_{d-1}
  */
-int algo_koopman_closure(
+ALGO_API int algo_koopman_closure(
     int n_vars,
     int n_actions,
     const int *act_coord_off,
@@ -1280,7 +1326,7 @@ static inline void matvec_f2_packed(
 }
 
 /* O(d^3 log T) Exact Ultra-Horizon Prediction: out_v = K^steps * v0 over F_2 */
-void algo_koopman_predict_pow(
+ALGO_API void algo_koopman_predict_pow(
     int d, int words, const uint64_t *K, const uint64_t *v0, uint64_t steps, uint64_t *out_v
 ) {
     size_t mat_sz = (size_t)d * (size_t)words;
@@ -1320,7 +1366,7 @@ void algo_koopman_predict_pow(
  *   -1   : UNREACHABLE within full quotient / max_depth
  *   -2   : VISITED_CAP hit (max_visited exceeded)
  */
-int algo_koopman_navigate_u64(
+ALGO_API int algo_koopman_navigate_u64(
     int d,
     int n_actions,
     const uint64_t *K_u64,     /* [n_actions * d] rows */
@@ -1448,7 +1494,7 @@ int algo_koopman_navigate_u64(
 
 /* OpenMP-parallel batch symbolic pullback: computes out[i] = in[i] o F for i=0..n_polys-1.
  * Returns 0 on success, -1 if any polynomial exceeds max_terms_per_poly or out_cap. */
-int algo_koopman_pullback_batch(
+ALGO_API int algo_koopman_pullback_batch(
     int n_vars,
     const int *act_coord_off,
     const uint64_t *act_terms,
@@ -1471,8 +1517,9 @@ int algo_koopman_pullback_batch(
     f2_poly_t *res = (f2_poly_t *)calloc((size_t)n_polys, sizeof(f2_poly_t));
     int overflow = 0;
 
+    int i;
     #pragma omp parallel for schedule(dynamic, 4) reduction(|:overflow)
-    for (int i = 0; i < n_polys; i++) {
+    for (i = 0; i < n_polys; i++) {
         f2_poly_t inp;
         int s = in_off[i], e = in_off[i + 1];
         f2p_init(&inp, e - s + 2);
@@ -1558,7 +1605,7 @@ static inline uint64_t matvec_u64(int d, const uint64_t *M, uint64_t v) {
  *   -2   : VISITED_CAP hit
  *   -3   : SINGULAR_ACTION (use unidirectional BFS)
  */
-int algo_koopman_navigate_bidir_u64(
+ALGO_API int algo_koopman_navigate_bidir_u64(
     int d,
     int n_actions,
     const uint64_t *K_u64,
@@ -1761,7 +1808,7 @@ static inline void adjoint_pullback_rows(
  *   -1   : UNREACHABLE within max_depth
  *   -2   : VISITED_CAP hit
  */
-int algo_koopman_navigate_adjoint_u64(
+ALGO_API int algo_koopman_navigate_adjoint_u64(
     int d,
     int n_actions,
     const uint64_t *K_u64,     /* [n_actions * d] */
@@ -1869,8 +1916,9 @@ int algo_koopman_navigate_adjoint_u64(
             /* OpenMP parallel early-exit check: new forward layer vs latest backward layer */
             int bs = b_level_start[b_d], be = b_level_end[b_d];
             int found_f = -1, found_b = -1;
+            int fi;
             #pragma omp parallel for schedule(static) if ((f_tail - ns) * (be - bs) >= 4096)
-            for (int fi = ns; fi < f_tail; fi++) {
+            for (fi = ns; fi < f_tail; fi++) {
                 if (found_f >= 0) continue;
                 uint64_t v = f_st[fi];
                 for (int bi = bs; bi < be; bi++) {
@@ -1925,8 +1973,9 @@ int algo_koopman_navigate_adjoint_u64(
             /* OpenMP parallel early-exit check: latest forward layer vs new backward layer */
             int fs = f_level_start[f_d], fe = f_level_end[f_d];
             int found_f = -1, found_b = -1;
+            int bi;
             #pragma omp parallel for schedule(static) if ((fe - fs) * (b_tail - ns) >= 4096)
-            for (int bi = ns; bi < b_tail; bi++) {
+            for (bi = ns; bi < b_tail; bi++) {
                 if (found_f >= 0) continue;
                 const uint64_t *H = b_ops + (size_t)bi * (size_t)n_obs;
                 for (int fi = fs; fi < fe; fi++) {
@@ -2000,7 +2049,7 @@ static inline uint64_t modp_pow(uint64_t base, uint64_t exp, uint64_t p) {
  * M_in: row-major uint32_t array [nrows * ncols] with entries in [0, p-1].
  * out_basis: caller-allocated [ncols * ncols] uint32_t array; writes nullity rows of width ncols.
  * Returns nullity (dim ker(M) mod p). */
-int algo_modp_nullspace(
+ALGO_API int algo_modp_nullspace(
     int nrows,
     int ncols,
     const uint32_t *M_in,
@@ -2040,8 +2089,9 @@ int algo_modp_nullspace(
             if (prow[j]) prow[j] = (uint32_t)(((uint64_t)prow[j] * inv) % p);
         }
 
+        int i;
         #pragma omp parallel for schedule(static) if (nrows >= 128 && (ncols - col) >= 64)
-        for (int i = 0; i < nrows; i++) {
+        for (i = 0; i < nrows; i++) {
             if (i == rank) continue;
             uint32_t *row = M + (size_t)i * (size_t)ncols;
             uint64_t f = (uint64_t)row[col];
@@ -2145,7 +2195,7 @@ static inline int match_obs_mw(
 }
 
 /* Multi-word Unidirectional BFS Navigator (d <= 256, words = 1..4, m <= 64). */
-int algo_koopman_navigate_uni_mw(
+ALGO_API int algo_koopman_navigate_uni_mw(
     int d, int words, int n_actions,
     const uint64_t *K_mw,     /* [n_actions * d * words] */
     int n_obs,
@@ -2225,7 +2275,7 @@ int algo_koopman_navigate_uni_mw(
 }
 
 /* Multi-word Singular-Safe Adjoint Pullback Meet-in-the-Middle Navigator (d <= 256, words = 1..4, m <= 64). */
-int algo_koopman_navigate_adjoint_mw(
+ALGO_API int algo_koopman_navigate_adjoint_mw(
     int d, int words, int n_actions,
     const uint64_t *K_mw,     /* [n_actions * d * words] */
     int n_obs,
@@ -2318,8 +2368,9 @@ int algo_koopman_navigate_adjoint_mw(
             int bs = b_ls[b_d], be = b_le[b_d];
             int found_f = -1, found_b = -1;
             long long pairs = (long long)(f_tail - ns) * (long long)(be - bs);
+            int fi;
             #pragma omp parallel for schedule(static) if (pairs >= 65536LL)
-            for (int fi = ns; fi < f_tail; fi++) {
+            for (fi = ns; fi < f_tail; fi++) {
                 if (found_f >= 0) continue;
                 const uint64_t *v = f_st + (size_t)fi * (size_t)words;
                 for (int bi = bs; bi < be; bi++) {
@@ -2359,8 +2410,9 @@ int algo_koopman_navigate_adjoint_mw(
             int fs = f_ls[f_d], fe = f_le[f_d];
             int found_f = -1, found_b = -1;
             long long pairs = (long long)(fe - fs) * (long long)(b_tail - ns);
+            int bi;
             #pragma omp parallel for schedule(static) if (pairs >= 65536LL)
-            for (int bi = ns; bi < b_tail; bi++) {
+            for (bi = ns; bi < b_tail; bi++) {
                 if (found_f >= 0) continue;
                 const uint64_t *H = b_ops + (size_t)bi * op_u64s;
                 for (int fi = fs; fi < fe; fi++) {
@@ -2401,7 +2453,7 @@ int algo_koopman_navigate_adjoint_mw(
  *   >0 : COUNTEREXAMPLE length L (written to out_word[0..L-1])
  *   -1 : Depth-0 counterexample (dot(init_vec, fin_vec) != 0 mod p)
  */
-int algo_modp_bfs_equiv(
+ALGO_API int algo_modp_bfs_equiv(
     int D,
     int n_actions,
     const uint32_t *init_vec,   /* [D] */
@@ -2526,7 +2578,7 @@ int algo_modp_bfs_equiv(
  *   2. algo_probsat_solve — Native C11 break-only ProbSAT solver (Perspective5)
  * ============================================================================ */
 
-int algo_bcp_64_lanes(
+ALGO_API int algo_bcp_64_lanes(
     int n_vars,
     int n_clauses,
     const int *offsets,     /* length n_clauses + 1 */
@@ -2644,7 +2696,7 @@ static inline uint64_t _xorshift64(uint64_t *state) {
     return x * 2685821657736338717ULL;
 }
 
-int algo_probsat_solve(
+ALGO_API int algo_probsat_solve(
     int n_vars,
     int n_clauses,
     const int *offsets,    /* length n_clauses + 1 */
@@ -2801,7 +2853,7 @@ int algo_probsat_solve(
 #include <omp.h>
 #endif
 
-int algo_probsat_omp(
+ALGO_API int algo_probsat_omp(
     int n_vars,
     int n_clauses,
     const int *offsets,
@@ -3013,7 +3065,7 @@ static inline uint64_t _sp_xorshift64(uint64_t *s) {
     return x;
 }
 
-int algo_sp_damped_c11(
+ALGO_API int algo_sp_damped_c11(
     int n_active,
     int n_clauses,
     int n_edges,
@@ -3088,10 +3140,11 @@ int algo_sp_damped_c11(
             }
         }
 
+        int e;
 #ifdef _OPENMP
         #pragma omp parallel for schedule(static)
 #endif
-        for (int e = 0; e < n_edges; e++) {
+        for (e = 0; e < n_edges; e++) {
             int v = edge_var[e];
             double om = 1.0 - eta[e];
             int is_z = (om < eps) ? 1 : 0;
@@ -3135,7 +3188,7 @@ int algo_sp_damped_c11(
 #ifdef _OPENMP
         #pragma omp parallel for schedule(static) reduction(max:max_diff)
 #endif
-        for (int e = 0; e < n_edges; e++) {
+        for (e = 0; e < n_edges; e++) {
             int c = edge_clause[e];
             double w = w_u[e];
             int is_wz = (w < eps) ? 1 : 0;
@@ -3178,10 +3231,11 @@ int algo_sp_damped_c11(
         }
     }
 
+    int v;
 #ifdef _OPENMP
     #pragma omp parallel for schedule(static)
 #endif
-    for (int v = 0; v < n_active; v++) {
+    for (v = 0; v < n_active; v++) {
         double pp = (z_pos[v] > 0) ? 0.0 : prod_pos[v];
         double pn = (z_neg[v] > 0) ? 0.0 : prod_neg[v];
         double pi_pos = (1.0 - pp) * pn;
@@ -3318,7 +3372,7 @@ static void _sp_rollback(
        So after rollback, recount c_rem cleanly for any clause touched by rolled-back vars. */
 }
 
-int algo_sp_decimate_c11(
+ALGO_API int algo_sp_decimate_c11(
     int n_vars,
     int n_clauses,
     const int *offsets,
@@ -3478,10 +3532,11 @@ int algo_sp_decimate_c11(
                 }
             }
 
+            int e;
 #ifdef _OPENMP
             #pragma omp parallel for schedule(static)
 #endif
-            for (int e = 0; e < total_lits; e++) {
+            for (e = 0; e < total_lits; e++) {
                 int c = edge_c[e];
                 if (c_sat[c]) { w_u[e] = 1.0; continue; }
                 int v = edge_v[e];
@@ -3527,7 +3582,7 @@ int algo_sp_decimate_c11(
 #ifdef _OPENMP
             #pragma omp parallel for schedule(static) reduction(max:max_diff)
 #endif
-            for (int e = 0; e < total_lits; e++) {
+            for (e = 0; e < total_lits; e++) {
                 int c = edge_c[e];
                 if (c_sat[c]) continue;
                 int v = edge_v[e];
@@ -3691,7 +3746,7 @@ static inline uint64_t _mn_xorshift64(uint64_t *s) {
     return x;
 }
 
-int algo_mirror_negotiator_omp(
+ALGO_API int algo_mirror_negotiator_omp(
     int n_vars,
     int n_clauses,
     const int *offsets,
@@ -4024,7 +4079,7 @@ int algo_mirror_negotiator_omp(
  * growing a coherent cluster D up to max_depth until total unsat strictly drops
  * (delta_unsat < 0) — committing the collective flip or rolling back cleanly.
  * ============================================================================ */
-int algo_droplet_negotiator_c11(
+ALGO_API int algo_droplet_negotiator_c11(
     int n_vars,
     int n_clauses,
     const int *offsets,
@@ -4251,7 +4306,7 @@ int algo_droplet_negotiator_c11(
  *   - Uses Dynamic Hyperedge Weighting (slow frustration mirror w[e]) +
  *     incremental weighted conflict deltas + multi-core OpenMP portfolio.
  * ============================================================================ */
-int algo_csp_kempe_negotiator_omp(
+ALGO_API int algo_csp_kempe_negotiator_omp(
     int n_vars,
     int n_colors,
     int n_edges,
@@ -4582,7 +4637,7 @@ static int _ramsey_total_cliques(int n, const uint64_t *adj, int k) {
     return total;
 }
 
-int algo_ramsey_mirror_omp(
+ALGO_API int algo_ramsey_mirror_omp(
     int n,
     int s_red,
     int t_blue,
@@ -4873,7 +4928,7 @@ int algo_ramsey_mirror_omp(
  * L1-cache uint64_t bitmasks and evaluates exact monochromatic clique count
  * delta across all orbits via steepest-descent Tabu-Mirror Search.
  * ============================================================================ */
-int algo_ramsey_orbit_mirror_omp(
+ALGO_API int algo_ramsey_orbit_mirror_omp(
     int n,
     int s_red,
     int t_blue,
@@ -5073,7 +5128,7 @@ int algo_ramsey_orbit_mirror_omp(
  * Flipping a single bit in U[t][a], V[t][b], or W[t][c] updates cur_T via pure XOR
  * and computes exact Hamming defect delta via __builtin_popcount in ~15 nanoseconds!
  * ============================================================================ */
-int algo_brent_f2_mirror_omp(
+ALGO_API int algo_brent_f2_mirror_omp(
     int n, int m, int p, int r,
     int max_steps,
     uint64_t seed,
@@ -5373,7 +5428,7 @@ static int _fg_simplify(uint16_t *U, uint16_t *V, uint16_t *W, int r) {
     return r;
 }
 
-int algo_flip_graph_f2_omp(
+ALGO_API int algo_flip_graph_f2_omp(
     int n, int m, int p,
     int target_rank,
     int max_steps,
@@ -5554,7 +5609,7 @@ int algo_flip_graph_f2_omp(
     return (global_best <= target_rank) ? 1 : 0;
 }
 
-int algo_flip_graph_f2_from_init_omp(
+ALGO_API int algo_flip_graph_f2_from_init_omp(
     int n, int m, int p,
     int r_init,
     const uint16_t *U_in,
@@ -5740,7 +5795,7 @@ static void _jacobi_sym_eig(int d, double A[16][16], double V[16][16], double ev
     }
 }
 
-int algo_radial_cascade_spin_omp(
+ALGO_API int algo_radial_cascade_spin_omp(
     int n,
     const int *row_ptr,
     const int *col_idx,
@@ -5798,10 +5853,11 @@ int algo_radial_cascade_spin_omp(
         int8_t *sp = (int8_t *)malloc((size_t)n * sizeof(int8_t));
         double *h_loc = (double *)malloc((size_t)n * sizeof(double));
 
+        int rst;
 #ifdef _OPENMP
         #pragma omp for schedule(dynamic, 1)
 #endif
-        for (int rst = 0; rst < n_restarts; rst++) {
+        for (rst = 0; rst < n_restarts; rst++) {
             uint64_t rng = (base_seed ? base_seed : 0x9e3779b97f4a7c15ULL) ^
                            ((uint64_t)(rst + 1) * 0xbf58476d1ce4e5b9ULL);
 
