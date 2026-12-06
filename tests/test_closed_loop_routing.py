@@ -149,3 +149,26 @@ def test_edge_case_zero_elapsed_and_repeated_identical_features():
     pred = cal.predict("Perspective1", sh, explore=False)
     assert math.isfinite(pred.predicted_ms) and pred.predicted_ms >= 0.1
     assert math.isfinite(pred.log_std) and pred.log_std > 0.0
+
+
+def test_php10_cardinality_and_overconstrained_unsat_3sat_fast_routing():
+    # Regression test: PHP(10,9) must hit CARDINALITY_BOTTLENECK_SHELL (not local search)
+    p, h = 10, 9
+    def vid(i, j): return i * h + j + 1
+    clauses = [[vid(i, j) for j in range(h)] for i in range(p)]
+    for j in range(h):
+        for i1 in range(p):
+            for i2 in range(i1 + 1, p):
+                clauses.append([-vid(i1, j), -vid(i2, j)])
+    sh_php = measure_shell_curvature({"n_vars": p * h, "clauses": clauses})
+    assert sh_php.curvature_regime == "CARDINALITY_BOTTLENECK_SHELL"
+    r_php = RadialCascade(use_calibrator=False).solve({"n_vars": p * h, "clauses": clauses}, allow_boundary_lift=False)
+    assert r_php.status == "UNSAT" and r_php.verified and r_php.elapsed_ms < 500.0
+
+    # Regression test: Over-constrained UNSAT 3-SAT (alpha=4.50) must route to exact CDCL first
+    spec_unsat = _make_random_3sat(100, 4.50, seed=40001)
+    r_unsat = RadialCascade(use_calibrator=False).solve(spec_unsat, allow_boundary_lift=False, seed=40001)
+    assert r_unsat.status == "UNSAT" and r_unsat.verified
+    assert r_unsat.perspective == "Perspective1"
+    assert r_unsat.elapsed_ms < 500.0
+

@@ -1,6 +1,6 @@
-# AlgoSolve v9.2
+# AlgoSolve v9.3
 
-A standalone **C11 + OpenMP** and **Python** algebraic, geometric, and combinatorial problem-solving engine uniting **20 registered strategies** (`Perspective1`–`Perspective19` + `meta_loop_perspective`), native **C11 + OpenMP** frontier kernels, the universal **`RadialCascade` (`radial_solve`)** breathing-sphere router, the **v9.0–v9.2 Radial Boolean & Dimensional Cascade Engine**, **3 Vantage-Point engines**, and an uncapped **`InvariantTaxonomy`**.
+A standalone **C11 + OpenMP** and **Python** algebraic, geometric, and combinatorial problem-solving engine uniting **20 registered strategies** (`Perspective1`–`Perspective19` + `meta_loop_perspective`), native **C11 + OpenMP** frontier kernels (cross-platform GCC/Clang/MSVC via `setuptools`), the universal **`RadialCascade` (`radial_solve`)** breathing-sphere router with **closed-loop Bayesian runtime calibration** (`InvariantRuntimeCalibrator`), the **v9.0–v9.2 Radial Boolean & Dimensional Cascade Engine**, **3 Vantage-Point engines**, and an uncapped **`InvariantTaxonomy`**.
 
 ## Core Idea
 
@@ -14,20 +14,25 @@ Instead of treating hard combinatorial, algebraic, and dynamical instances as op
 ## Quickstart
 
 ```bash
-# Build native C11 + OpenMP kernels (gcc -O3 -march=native -fopenmp -funroll-loops)
+# Install and automatically compile native C11 + OpenMP kernels (Linux / macOS / Windows MSVC)
+pip install -e .
+# Or build manually via Makefile (Linux / macOS / MinGW)
 make clean && make
 
-# Run the full 45-test end-to-end verification suite
-make test
+# Run the full 52-test verification suite (45 core + 7 closed-loop routing tests)
+python -m pytest -v tests/
 
 # Run the built-in CLI self-test
-python3 algosolve_cli.py selftest
+python algosolve_cli.py selftest
+
+# Run the external baseline benchmark suite (vs CaDiCaL 1.9.5, Glucose 4, Z3, HiGHS MILP, SA)
+python benchmarks/external_baselines.py
 
 # Run the universal RadialCascade solver on any DIMACS .cnf file
-python3 algosolve_cli.py hypervisor instance.cnf --dimacs --radial
+python algosolve_cli.py hypervisor instance.cnf --dimacs --radial
 ```
 
-> **Note:** On Windows, build and run inside WSL2 (Ubuntu/Linux) or with a GCC/MinGW toolchain that produces `algosolve/libalgosolve.dll` (or set `ALGOSOLVE_LIB`). See [`docs/BUILD_AND_TEST.md`](docs/BUILD_AND_TEST.md).
+> **Cross-Platform Native Build:** `setup.py` automatically compiles `src/algosolve_kernels.c` into `algosolve/libalgosolve.{so,dylib,dll}` on Linux (GCC), macOS (Clang/libomp), and Windows (MSVC `/std:c11 /openmp:llvm` or MinGW), verified via GitHub Actions CI (`.github/workflows/ci.yml`). See [`docs/BUILD_AND_TEST.md`](docs/BUILD_AND_TEST.md).
 
 ## Python API
 
@@ -71,6 +76,7 @@ print(res.status, res.verified, res.perspective, res.metrics["radial_shell"])
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Mathematical & systems architecture (RadialCascade, Radial Boolean Engine, Algebraic/Koopman engines, $\mathcal{K}_3$ firewall)
 - [`docs/PERSPECTIVES.md`](docs/PERSPECTIVES.md) — Complete catalog of all 20 registered strategies (`Perspective1`–`Perspective19` + `MetaLoop`) and native C11+OpenMP kernels
 - [`docs/BUILD_AND_TEST.md`](docs/BUILD_AND_TEST.md) — Build instructions, platform notes, CLI reference, and test suite guide
+- [`docs/reports/external_baselines_and_closed_loop_routing.md`](docs/reports/external_baselines_and_closed_loop_routing.md) — v9.3 head-to-head external baseline benchmarks (CaDiCaL 1.9.5, Glucose 4, Z3, HiGHS MILP, SA) & closed-loop calibrator report
 - [`docs/reports/`](docs/reports/) — Research logs, discovery reports, and the Complexity Dynamics Log (Entries 01–35)
 - [`docs/figures/`](docs/figures/) — Phase-transition and frontier atlas plots
 - [`benchmarks/telemetry/`](benchmarks/telemetry/) — Raw JSON benchmark telemetry across Phases 2–10

@@ -164,7 +164,7 @@ def measure_shell_curvature(spec: Mapping[str, Any], max_radius: int = 4) -> Rad
             n_bin_clauses += 1
         else:
             all_len2 = False
-        if lc >= 10:
+        if lc >= 6:
             has_long_clause = True
         if lc != 3:
             all_len3 = False
@@ -224,7 +224,7 @@ def measure_shell_curvature(spec: Mapping[str, Any], max_radius: int = 4) -> Rad
     max_exp = max(ratios[1:]) if len(ratios) > 1 else 0.0
 
     # Signed-literal & clause-order invariant cardinality bottleneck detection
-    if has_long_clause and n_bin_clauses > n_v and alpha > 5.0:
+    if has_long_clause and n_bin_clauses > n_v and alpha > 3.5:
         regime = "CARDINALITY_BOTTLENECK_SHELL"
     elif is_sym_nae3:
         regime = "SYMMETRIC_POLARITY_NAE3_SHELL"
@@ -308,6 +308,10 @@ class RadialCascade:
         if shell.curvature_regime == "HYPERBOLIC_EXPANDER_SHELL":
             if shell.n_nodes > 1000 and shell.avg_clause_len <= 3.1:
                 return ["Perspective5", "Perspective19"]
+            # Above the 3-SAT UNSAT phase transition (alpha_c ~ 4.267) on compact instances,
+            # exact CDCL refutes UNSAT orders of magnitude faster than local search.
+            if shell.n_nodes <= 400 and shell.avg_clause_len <= 3.1 and shell.clause_var_ratio >= 4.35:
+                return ["Perspective1", "Perspective5", "Perspective19"]
             return ["Perspective19", "Perspective5", "Perspective1"]
         return ["Perspective1", "MetaLoop"]
 

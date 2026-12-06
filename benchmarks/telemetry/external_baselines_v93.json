@@ -1,0 +1,648 @@
+{
+  "version": "9.3.0",
+  "suites": {
+    "unplanted_3sat_sat_regime": [
+      {
+        "name": "3SAT_n250_a4.20",
+        "n": 250,
+        "m": 1050,
+        "algosolve": {
+          "status": "SAT",
+          "ms": 20.577,
+          "verified": true,
+          "perspective": "Perspective19",
+          "regime": "HYPERBOLIC_EXPANDER_SHELL"
+        },
+        "cadical195": {
+          "status": "SAT",
+          "ms": 292.969,
+          "verified": true
+        },
+        "glucose4": {
+          "status": "SAT",
+          "ms": 300.154,
+          "verified": true
+        },
+        "z3": {
+          "status": "SAT",
+          "ms": 1566.138,
+          "verified": true
+        }
+      },
+      {
+        "name": "3SAT_n500_a4.20",
+        "n": 500,
+        "m": 2100,
+        "algosolve": {
+          "status": "SAT",
+          "ms": 37.175,
+          "verified": true,
+          "perspective": "Perspective19",
+          "regime": "HYPERBOLIC_EXPANDER_SHELL"
+        },
+        "cadical195": {
+          "status": "TIMEOUT",
+          "ms": 8000.0,
+          "verified": false
+        },
+        "glucose4": {
+          "status": "TIMEOUT",
+          "ms": 8000.0,
+          "verified": false
+        },
+        "z3": {
+          "status": "TIMEOUT",
+          "ms": 8203.218,
+          "verified": false
+        }
+      },
+      {
+        "name": "3SAT_n1000_a4.20",
+        "n": 1000,
+        "m": 4200,
+        "algosolve": {
+          "status": "SAT",
+          "ms": 92.416,
+          "verified": true,
+          "perspective": "Perspective19",
+          "regime": "HYPERBOLIC_EXPANDER_SHELL"
+        },
+        "cadical195": {
+          "status": "TIMEOUT",
+          "ms": 8000.0,
+          "verified": false
+        },
+        "glucose4": {
+          "status": "TIMEOUT",
+          "ms": 8000.0,
+          "verified": false
+        },
+        "z3": {
+          "status": "TIMEOUT",
+          "ms": 8527.772,
+          "verified": false
+        }
+      },
+      {
+        "name": "3SAT_n2000_a4.20",
+        "n": 2000,
+        "m": 8400,
+        "algosolve": {
+          "status": "SAT",
+          "ms": 477.065,
+          "verified": true,
+          "perspective": "Perspective5",
+          "regime": "HYPERBOLIC_EXPANDER_SHELL"
+        },
+        "cadical195": {
+          "status": "TIMEOUT",
+          "ms": 8000.0,
+          "verified": false
+        },
+        "glucose4": {
+          "status": "TIMEOUT",
+          "ms": 8000.0,
+          "verified": false
+        },
+        "z3": {
+          "status": "SKIPPED_LARGE",
+          "ms": null,
+          "verified": false
+        }
+      },
+      {
+        "name": "3SAT_n5000_a4.20",
+        "n": 5000,
+        "m": 21000,
+        "algosolve": {
+          "status": "SAT",
+          "ms": 1008.742,
+          "verified": true,
+          "perspective": "Perspective5",
+          "regime": "HYPERBOLIC_EXPANDER_SHELL"
+        },
+        "cadical195": {
+          "status": "TIMEOUT",
+          "ms": 8000.0,
+          "verified": false
+        },
+        "glucose4": {
+          "status": "TIMEOUT",
+          "ms": 8000.0,
+          "verified": false
+        },
+        "z3": {
+          "status": "SKIPPED_LARGE",
+          "ms": null,
+          "verified": false
+        }
+      }
+    ],
+    "unplanted_3sat_unsat_control": [
+      {
+        "name": "3SAT_UNSAT_n100",
+        "n": 100,
+        "m": 450,
+        "algosolve": {
+          "status": "UNSAT",
+          "ms": 38.656,
+          "verified": true,
+          "perspective": "Perspective1",
+          "regime": "HYPERBOLIC_EXPANDER_SHELL"
+        },
+        "cadical195": {
+          "status": "UNSAT",
+          "ms": 2.561,
+          "verified": true
+        },
+        "glucose4": {
+          "status": "UNSAT",
+          "ms": 1.401,
+          "verified": true
+        },
+        "z3": {
+          "status": "UNSAT",
+          "ms": 48.111,
+          "verified": true
+        }
+      },
+      {
+        "name": "3SAT_UNSAT_n150",
+        "n": 150,
+        "m": 675,
+        "algosolve": {
+          "status": "UNSAT",
+          "ms": 128.903,
+          "verified": true,
+          "perspective": "Perspective1",
+          "regime": "HYPERBOLIC_EXPANDER_SHELL"
+        },
+        "cadical195": {
+          "status": "UNSAT",
+          "ms": 28.378,
+          "verified": true
+        },
+        "glucose4": {
+          "status": "UNSAT",
+          "ms": 22.268,
+          "verified": true
+        },
+        "z3": {
+          "status": "UNSAT",
+          "ms": 92.39,
+          "verified": true
+        }
+      },
+      {
+        "name": "3SAT_UNSAT_n200",
+        "n": 200,
+        "m": 900,
+        "algosolve": {
+          "status": "UNSAT",
+          "ms": 809.428,
+          "verified": true,
+          "perspective": "Perspective1",
+          "regime": "HYPERBOLIC_EXPANDER_SHELL"
+        },
+        "cadical195": {
+          "status": "UNSAT",
+          "ms": 258.407,
+          "verified": true
+        },
+        "glucose4": {
+          "status": "UNSAT",
+          "ms": 365.934,
+          "verified": true
+        },
+        "z3": {
+          "status": "UNSAT",
+          "ms": 568.456,
+          "verified": true
+        }
+      }
+    ],
+    "structured_hard_unsat": [
+      {
+        "name": "PHP(10,9)",
+        "n": 90,
+        "m": 415,
+        "algosolve": {
+          "status": "UNSAT",
+          "ms": 3.335,
+          "verified": true,
+          "perspective": "Perspective3",
+          "regime": "CARDINALITY_BOTTLENECK_SHELL"
+        },
+        "cadical195": {
+          "status": "UNSAT",
+          "ms": 3900.07,
+          "verified": true
+        },
+        "glucose4": {
+          "status": "TIMEOUT",
+          "ms": 8000.0,
+          "verified": false
+        },
+        "z3": {
+          "status": "UNSAT",
+          "ms": 942.817,
+          "verified": true
+        }
+      },
+      {
+        "name": "PHP(12,11)",
+        "n": 132,
+        "m": 738,
+        "algosolve": {
+          "status": "UNSAT",
+          "ms": 7.684,
+          "verified": true,
+          "perspective": "Perspective3",
+          "regime": "CARDINALITY_BOTTLENECK_SHELL"
+        },
+        "cadical195": {
+          "status": "TIMEOUT",
+          "ms": 8000.0,
+          "verified": false
+        },
+        "glucose4": {
+          "status": "TIMEOUT",
+          "ms": 8000.0,
+          "verified": false
+        },
+        "z3": {
+          "status": "TIMEOUT",
+          "ms": 8089.904,
+          "verified": false
+        }
+      },
+      {
+        "name": "PHP(14,13)",
+        "n": 182,
+        "m": 1197,
+        "algosolve": {
+          "status": "UNSAT",
+          "ms": 10.225,
+          "verified": true,
+          "perspective": "Perspective3",
+          "regime": "CARDINALITY_BOTTLENECK_SHELL"
+        },
+        "cadical195": {
+          "status": "TIMEOUT",
+          "ms": 8000.0,
+          "verified": false
+        },
+        "glucose4": {
+          "status": "TIMEOUT",
+          "ms": 8000.0,
+          "verified": false
+        },
+        "z3": {
+          "status": "TIMEOUT",
+          "ms": 8154.105,
+          "verified": false
+        }
+      },
+      {
+        "name": "PHP(26,25)",
+        "n": 650,
+        "m": 8151,
+        "algosolve": {
+          "status": "UNSAT",
+          "ms": 73.903,
+          "verified": true,
+          "perspective": "Perspective3",
+          "regime": "CARDINALITY_BOTTLENECK_SHELL"
+        },
+        "cadical195": {
+          "status": "TIMEOUT",
+          "ms": 8000.0,
+          "verified": false
+        },
+        "glucose4": {
+          "status": "TIMEOUT",
+          "ms": 8000.0,
+          "verified": false
+        },
+        "z3": {
+          "status": "TIMEOUT_EXP",
+          "ms": null,
+          "verified": false
+        }
+      },
+      {
+        "name": "CC(8,5,4)",
+        "n": 100,
+        "m": 765,
+        "algosolve": {
+          "status": "UNSAT",
+          "ms": 9.663,
+          "verified": true,
+          "perspective": "RadialCascade(ExtendedFrege)",
+          "regime": "HYPERBOLIC_EXPANDER_SHELL"
+        },
+        "cadical195": {
+          "status": "UNSAT",
+          "ms": 297.309,
+          "verified": true
+        },
+        "glucose4": {
+          "status": "UNSAT",
+          "ms": 2120.483,
+          "verified": true
+        },
+        "z3": {
+          "status": "UNSAT",
+          "ms": 4653.977,
+          "verified": true
+        }
+      },
+      {
+        "name": "Tseitin_V40",
+        "n": 100,
+        "m": 260,
+        "algosolve": {
+          "status": "UNSAT",
+          "ms": 0.427,
+          "verified": true,
+          "perspective": "GF2+CDCL_Hybrid"
+        },
+        "cadical195": {
+          "status": "UNSAT",
+          "ms": 42.559,
+          "verified": true
+        },
+        "glucose4": {
+          "status": "UNSAT",
+          "ms": 36.289,
+          "verified": true
+        },
+        "z3": {
+          "status": "UNSAT",
+          "ms": 54.886,
+          "verified": true
+        }
+      },
+      {
+        "name": "Tseitin_V60",
+        "n": 130,
+        "m": 340,
+        "algosolve": {
+          "status": "UNSAT",
+          "ms": 0.639,
+          "verified": true,
+          "perspective": "GF2+CDCL_Hybrid"
+        },
+        "cadical195": {
+          "status": "UNSAT",
+          "ms": 620.373,
+          "verified": true
+        },
+        "glucose4": {
+          "status": "UNSAT",
+          "ms": 392.433,
+          "verified": true
+        },
+        "z3": {
+          "status": "UNSAT",
+          "ms": 1206.355,
+          "verified": true
+        }
+      },
+      {
+        "name": "Tseitin_V100",
+        "n": 190,
+        "m": 500,
+        "algosolve": {
+          "status": "UNSAT",
+          "ms": 0.695,
+          "verified": true,
+          "perspective": "GF2+CDCL_Hybrid"
+        },
+        "cadical195": {
+          "status": "TIMEOUT",
+          "ms": 8000.0,
+          "verified": false
+        },
+        "glucose4": {
+          "status": "TIMEOUT",
+          "ms": 8000.0,
+          "verified": false
+        },
+        "z3": {
+          "status": "TIMEOUT",
+          "ms": 8060.829,
+          "verified": false
+        }
+      }
+    ],
+    "symmetric_nae3_pythagorean": [
+      {
+        "name": "Pyth_N2000",
+        "n": 2000,
+        "m": 3962,
+        "algosolve": {
+          "status": "SAT",
+          "ms": 35.522,
+          "verified": true,
+          "perspective": "Perspective11",
+          "regime": "SYMMETRIC_POLARITY_NAE3_SHELL"
+        },
+        "cadical195": {
+          "status": "SAT",
+          "ms": 6.287,
+          "verified": true
+        },
+        "glucose4": {
+          "status": "SAT",
+          "ms": 3.165,
+          "verified": true
+        }
+      },
+      {
+        "name": "Pyth_N5000",
+        "n": 5000,
+        "m": 11362,
+        "algosolve": {
+          "status": "SAT",
+          "ms": 50.417,
+          "verified": true,
+          "perspective": "Perspective11",
+          "regime": "SYMMETRIC_POLARITY_NAE3_SHELL"
+        },
+        "cadical195": {
+          "status": "SAT",
+          "ms": 375.554,
+          "verified": true
+        },
+        "glucose4": {
+          "status": "SAT",
+          "ms": 140.523,
+          "verified": true
+        }
+      },
+      {
+        "name": "Pyth_N7000",
+        "n": 7000,
+        "m": 16690,
+        "algosolve": {
+          "status": "SAT",
+          "ms": 647.84,
+          "verified": true,
+          "perspective": "Perspective11",
+          "regime": "SYMMETRIC_POLARITY_NAE3_SHELL"
+        },
+        "cadical195": {
+          "status": "TIMEOUT",
+          "ms": 8000.0,
+          "verified": false
+        },
+        "glucose4": {
+          "status": "TIMEOUT",
+          "ms": 8000.0,
+          "verified": false
+        }
+      }
+    ],
+    "spin_glass_and_walsh": [
+      {
+        "name": "EA3D_4x4x4",
+        "n": 64,
+        "m": 192,
+        "algosolve_fused": {
+          "ms": 322.809,
+          "energy_per_spin": -1.75
+        },
+        "simulated_annealing": {
+          "status": "HEURISTIC",
+          "ms": 109.22,
+          "energy": -116.0,
+          "energy_per_spin": -1.8125
+        },
+        "highs_milp": {
+          "status": "FEASIBLE_TLIM",
+          "ms": 8007.009,
+          "energy": -116.0,
+          "energy_per_spin": -1.8125
+        }
+      },
+      {
+        "name": "EA3D_6x6x6",
+        "n": 216,
+        "m": 648,
+        "algosolve_fused": {
+          "ms": 357.322,
+          "energy_per_spin": -1.78704
+        },
+        "simulated_annealing": {
+          "status": "HEURISTIC",
+          "ms": 290.213,
+          "energy": -390.0,
+          "energy_per_spin": -1.80556
+        },
+        "highs_milp": {
+          "status": "FEASIBLE_TLIM",
+          "ms": 8012.977,
+          "energy": -334.0,
+          "energy_per_spin": -1.5463
+        }
+      },
+      {
+        "name": "EA3D_8x8x8",
+        "n": 512,
+        "m": 1536,
+        "algosolve_fused": {
+          "ms": 377.377,
+          "energy_per_spin": -1.76562
+        },
+        "simulated_annealing": {
+          "status": "HEURISTIC",
+          "ms": 879.914,
+          "energy": -900.0,
+          "energy_per_spin": -1.75781
+        },
+        "highs_milp": {
+          "status": "SKIPPED_SCALE",
+          "ms": null,
+          "energy_per_spin": null
+        }
+      },
+      {
+        "name": "EA3D_10x10x10",
+        "n": 1000,
+        "m": 3000,
+        "algosolve_fused": {
+          "ms": 482.756,
+          "energy_per_spin": -1.734
+        },
+        "simulated_annealing": {
+          "status": "HEURISTIC",
+          "ms": 1467.841,
+          "energy": -1742.0,
+          "energy_per_spin": -1.742
+        },
+        "highs_milp": {
+          "status": "SKIPPED_SCALE",
+          "ms": null,
+          "energy_per_spin": null
+        }
+      },
+      {
+        "name": "Walsh_k8_N256",
+        "n": 256,
+        "algosolve_octo": {
+          "ms": 193.02,
+          "energy_per_spin": -0.75,
+          "exact_opt": -0.75
+        },
+        "simulated_annealing": {
+          "status": "HEURISTIC",
+          "ms": 457.79,
+          "energy": -182.25,
+          "energy_per_spin": -0.71191
+        }
+      }
+    ],
+    "closed_loop_calibration": {
+      "n_stream": 16,
+      "early_log_mae": 0.8877,
+      "late_log_mae": 0.1359,
+      "reduction_pct": 84.69,
+      "log_errors": [
+        2.8435,
+        0.4033,
+        0.0205,
+        0.2835,
+        0.2546,
+        0.2851,
+        0.141,
+        0.1307,
+        0.1633,
+        0.5043,
+        0.0655,
+        0.0163,
+        0.0472,
+        0.2092,
+        0.1986,
+        0.2784
+      ],
+      "calibrator_summary": {
+        "total_updates": 16,
+        "perspectives": {
+          "Perspective19": {
+            "n_obs": 16,
+            "n_solved": 16,
+            "solve_rate": 1.0,
+            "regime_counts": {
+              "HYPERBOLIC_EXPANDER_SHELL": [
+                16,
+                16
+              ]
+            },
+            "obstruction_counts": {}
+          }
+        }
+      }
+    }
+  }
+}
