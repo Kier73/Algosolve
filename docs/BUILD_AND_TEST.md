@@ -18,14 +18,19 @@ This compiles `src/algosolve_kernels.c` into `algosolve/libalgosolve.so` with `-
 ### macOS
 
 ```bash
-make CC=gcc-14   # or another OpenMP-enabled GCC/Clang
+# Option A: Apple Clang with Homebrew libomp (auto-detected by Makefile)
+brew install libomp
+make clean && make
+
+# Option B: Homebrew GCC
+make clean && make CC=gcc-14
 ```
 
 This produces `algosolve/libalgosolve.dylib`.
 
 ### Windows
 
-The recommended workflow on Windows is **WSL2 (Ubuntu)**, where `gcc`, `make`, and OpenMP work out of the box. If building natively with MinGW-w64, compile `src/algosolve_kernels.c` to `algosolve/libalgosolve.dll` (or point `ALGOSOLVE_LIB` to the compiled shared library).
+The recommended workflow on Windows is **WSL2 (Ubuntu)**, where `gcc`, `make`, and OpenMP work out of the box. If building natively under MinGW-w64 / MSYS2, `make` detects `MINGW*`/`MSYS*` and compiles `src/algosolve_kernels.c` to `algosolve/libalgosolve.dll` (or set `ALGOSOLVE_LIB` to the compiled shared library).
 
 ### Editable Python Install
 

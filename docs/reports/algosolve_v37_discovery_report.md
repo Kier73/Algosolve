@@ -1,6 +1,8 @@
 # AlgoSolve v3.7: 17-Perspective Registry, meta_loop_perspective & Live Combinatorial Discovery Report
 
-Date: 2026-12-05Release: algosolve_standalone_v3.7.zip (39 files, 24/24 unit tests passing, 18 registered strategies: Perspective1–Perspective17 + MetaLoop)
+Date: 2026-12-05
+
+Release: algosolve_standalone_v3.7.zip (39 files, 24/24 unit tests passing, 18 registered strategies: Perspective1–Perspective17 + MetaLoop)
 
 ## 1. Architecture Summary
 

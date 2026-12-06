@@ -1,6 +1,8 @@
 # Functional Attempts at the P vs. BQP Frontier: A Five-Layer Algebraic & Heisenberg Hybrid Engine
 
-Date: December 4, 2026Scope: Large-scale functional classical simulation and algebraic cryptanalysis of universal BQP-complete circuits ({H, X, Z, CNOT, CZ, CCZ} and Clifford+T) up to $n = 40$ qubits ($2^{40} \approx 1.1 \times 10^{12}$ Hilbert-space dimension).Core Thesis: Rather than building another small-qubit toy simulator or repeating known Gottesman–Knill / stabilizer-rank / single-backend methods, this work synthesizes five previously uncombined algebraic and operator-theoretic mechanisms into one working engine, verifies exactness to machine precision ($< 10^{-12}$) against $2^n$ statevectors, pushes into $2^{24}\text{–}2^{40}$ Hilbert spaces, and maps the exact empirical cliffs where polynomial-time classical collapse gives way to the irreducible #P / BQP barrier.
+Date: December 4, 2026
+
+Scope: Large-scale functional classical simulation and algebraic cryptanalysis of universal BQP-complete circuits ({H, X, Z, CNOT, CZ, CCZ} and Clifford+T) up to $n = 40$ qubits ($2^{40} \approx 1.1 \times 10^{12}$ Hilbert-space dimension).Core Thesis: Rather than building another small-qubit toy simulator or repeating known Gottesman–Knill / stabilizer-rank / single-backend methods, this work synthesizes five previously uncombined algebraic and operator-theoretic mechanisms into one working engine, verifies exactness to machine precision ($< 10^{-12}$) against $2^n$ statevectors, pushes into $2^{24}\text{–}2^{40}$ Hilbert spaces, and maps the exact empirical cliffs where polynomial-time classical collapse gives way to the irreducible #P / BQP barrier.
 
 ## 1. The Unseen Five-Layer Architecture
 

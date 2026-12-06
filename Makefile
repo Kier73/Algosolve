@@ -1,17 +1,36 @@
-CC ?= gcc
+ifeq ($(origin CC),default)
+  CC := gcc
+endif
 PYTHON ?= python3
 UNAME_S := $(shell uname -s)
 
 ifeq ($(UNAME_S),Darwin)
   LIB_EXT := dylib
   SHARED_FLAGS := -dynamiclib -fPIC
+  # Apple Clang requires -Xpreprocessor -fopenmp + libomp; Homebrew GCC supports -fopenmp directly
+  IS_APPLE_CLANG := $(shell $(CC) --version 2>/dev/null | grep -qi "Apple clang" && echo yes || echo no)
+  ifeq ($(IS_APPLE_CLANG),yes)
+    LIBOMP_PREFIX := $(shell brew --prefix libomp 2>/dev/null || echo /opt/homebrew/opt/libomp)
+    OPENMP_FLAGS ?= -Xpreprocessor -fopenmp -I$(LIBOMP_PREFIX)/include
+    OPENMP_LIBS ?= -L$(LIBOMP_PREFIX)/lib -lomp
+  else
+    OPENMP_FLAGS ?= -fopenmp
+    OPENMP_LIBS ?=
+  endif
+else ifneq (,$(filter MINGW% MSYS% CYGWIN%,$(UNAME_S)))
+  LIB_EXT := dll
+  SHARED_FLAGS := -shared
+  OPENMP_FLAGS ?= -fopenmp
+  OPENMP_LIBS ?=
 else
   LIB_EXT := so
   SHARED_FLAGS := -shared -fPIC
+  OPENMP_FLAGS ?= -fopenmp
+  OPENMP_LIBS ?=
 endif
 
-CFLAGS ?= -O3 -march=native -fopenmp -funroll-loops -fno-math-errno $(SHARED_FLAGS) -Wall -Wextra
-LIBS = -lm
+CFLAGS ?= -O3 -march=native -funroll-loops -fno-math-errno -Wall -Wextra
+LIBS = -lm $(OPENMP_LIBS)
 TARGET = algosolve/libalgosolve.$(LIB_EXT)
 
 .PHONY: all test clean
@@ -19,7 +38,7 @@ TARGET = algosolve/libalgosolve.$(LIB_EXT)
 all: $(TARGET)
 
 $(TARGET): src/algosolve_kernels.c
-	$(CC) $(CFLAGS) $< -o $@ $(LIBS)
+	$(CC) $(CFLAGS) $(OPENMP_FLAGS) $(SHARED_FLAGS) $< -o $@ $(LIBS)
 
 test: all
 	$(PYTHON) tests/test_algosolve.py

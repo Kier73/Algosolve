@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68.0"]
+requires = ["setuptools>=77.0.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,8 @@ name = "algosolve"
 version = "9.2.0"
 description = "Multi-perspective C11+OpenMP and Python solver uniting RadialCascade, Mirror Negotiation, Extended-Frege Concept Synthesis, and Open Invariant Taxonomy."
 readme = "README.md"
-license = {text = "MIT"}
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = [
     "numpy>=1.24",

@@ -1,6 +1,8 @@
 # Functional P vs. BQP — Master Index & Phase 2–3 Bare-Metal Breakthroughs
 
-Drive Root: Functional P vs BQP — Algebraic Hybrid EngineOrganized Subfolders:
+Drive Root: Functional P vs BQP — Algebraic Hybrid Engine
+
+Organized Subfolders:
 
 01_reports_and_atlas: Technical reports and publication-grade empirical atlases (Phases 1–3)
 
