@@ -19,7 +19,7 @@ pip install -e .
 # Or build manually via Makefile (Linux / macOS / MinGW)
 make clean && make
 
-# Run the full 52-test verification suite (45 core + 7 closed-loop routing tests)
+# Run the full 63-test verification suite (45 core + 11 closed-loop routing + 7 Virtual Layer/VL-Math bridge tests)
 python -m pytest -v tests/
 
 # Run the built-in CLI self-test
@@ -102,9 +102,14 @@ print(res.status, res.verified, res.perspective, res.metrics["radial_shell"])
 │   ├── perspectives.py              # Hypervisor & Perspective1–19 registry
 │   ├── perspective_metaloop.py      # Cooperative blackboard MetaLoop
 │   ├── perspective*.py              # Specialized perspective modules
+│   ├── routing_calibrator.py        # Closed-loop Bayesian ridge runtime predictor
+│   ├── sv_bridge.py                 # Drop-in structural-vision BF16LinearRealizer
+│   ├── vl_bridge.py                 # Virtual Layer (VLRouter / capsule) & VL-Math cert bridge
 │   └── *.py                         # GF(2), SAT, cubic, Clifford+T, Koopman, ODE, Hankel
 ├── tests/
-│   └── test_algosolve.py            # 45 end-to-end verified tests
+│   ├── test_algosolve.py            # 45 end-to-end verified core tests
+│   ├── test_closed_loop_routing.py  # 11 closed-loop routing & calibrator tests
+│   └── test_vl_bridge.py            # Virtual Layer & VL-Math contract bridge tests
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── PERSPECTIVES.md

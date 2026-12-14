@@ -156,6 +156,22 @@ from .radial_boolean import (
     solve_radial_cascade_spin_c11,
     solve_spin_glass_cascade_droplet,
 )
+from .vl_bridge import (
+    BINARY_AFFINE_CERT_SCHEMA,
+    CAPSULE_SCHEMA,
+    OBSTRUCTION_RECORD_SCHEMA,
+    ROUTE_RECEIPT_SCHEMA,
+    AlgoSolveVLAdapter,
+    VLBridgeError,
+    emit_binary_affine_certificate,
+    export_obstruction_record,
+    koopman_to_binary_affine_certificate,
+    koopman_to_key_state_capsule,
+    route_vl_task,
+    to_vl_key_state_capsule,
+    verify_binary_affine_certificate,
+    verify_key_state_capsule_dict,
+)
 
 __all__.extend([
     "VALID_INVARIANT_STATUSES",
@@ -191,4 +207,18 @@ __all__.extend([
     "delsarte_krawtchouk_refute",
     "helly_distance_matrix_dual",
     "poincare_radial_profile",
+    "CAPSULE_SCHEMA",
+    "ROUTE_RECEIPT_SCHEMA",
+    "BINARY_AFFINE_CERT_SCHEMA",
+    "OBSTRUCTION_RECORD_SCHEMA",
+    "VLBridgeError",
+    "AlgoSolveVLAdapter",
+    "koopman_to_key_state_capsule",
+    "verify_key_state_capsule_dict",
+    "to_vl_key_state_capsule",
+    "emit_binary_affine_certificate",
+    "verify_binary_affine_certificate",
+    "koopman_to_binary_affine_certificate",
+    "export_obstruction_record",
+    "route_vl_task",
 ])
