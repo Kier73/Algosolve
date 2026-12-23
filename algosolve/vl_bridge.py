@@ -226,7 +226,7 @@ def koopman_to_key_state_capsule(
 ) -> Dict[str, Any]:
     """Lift an exact `KoopmanModel` action into a certified `vl.key-state-capsule.v1` (`gf2_affine`).
 
-    Fail-closed: refuses truncated/approximate models (Fitted != Certified) and dimensions > 512.
+    Fail-closed: refuses truncated/approximate models (Fitted != Certified) and dim <= 0.
     """
     if not isinstance(model, KoopmanModel):
         raise VLBridgeError("model must be an algosolve.KoopmanModel.")
@@ -234,9 +234,9 @@ def koopman_to_key_state_capsule(
         raise VLBridgeError(
             f"Refusing non-exact KoopmanModel (status={model.status!r}): Fitted != Certified."
         )
-    if model.dim <= 0 or model.dim > 512:
+    if model.dim <= 0:
         raise VLBridgeError(
-            f"vl.key-state-capsule.v1 gf2_affine requires 1 <= dim <= 512 (got {model.dim})."
+            f"vl.key-state-capsule.v1 gf2_affine requires dim >= 1 (got {model.dim})."
         )
     a_idx = model.action_names.index(action) if isinstance(action, str) else int(action)
     if not (0 <= a_idx < len(model.K)):
@@ -247,8 +247,8 @@ def koopman_to_key_state_capsule(
         raise VLBridgeError("Observable time tick must align with (tick - origin) % stride == 0.")
 
     n_words = int(model.words)
-    if not (1 <= n_words <= 8):
-        raise VLBridgeError(f"gf2_affine requires 1 <= n_words <= 8 (got {n_words}).")
+    if n_words < 1:
+        raise VLBridgeError(f"gf2_affine requires n_words >= 1 (got {n_words}).")
 
     v0 = model.lift(int(state_mask))
     x_words = [int(v0[u]) & _U64_MAX for u in range(n_words)]

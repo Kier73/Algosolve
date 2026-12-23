@@ -11,6 +11,7 @@ quotient for:
 """
 from __future__ import annotations
 
+from collections import deque
 import ctypes
 import time
 from dataclasses import dataclass
@@ -401,7 +402,14 @@ def _navigate_bidir_method(
     """Bidirectional Meet-in-the-Middle shortest-path navigation (O(b^{L/2})) for invertible Koopman quotients."""
     t0 = time.perf_counter()
     if self.dim > 64:
-        raise ValueError("navigate_bidir supports Koopman dimension d <= 64")
+        return _navigate_bidir_arbitrary_py(
+            self,
+            state_mask=state_mask,
+            target_state_mask=target_state_mask,
+            max_depth=max_depth,
+            max_visited_per_side=max_visited_per_side,
+            t0=t0,
+        )
     v0 = int(self.lift(state_mask)[0])
     vt = int(self.lift(target_state_mask)[0])
     K_u64 = np.ascontiguousarray(
@@ -430,6 +438,258 @@ def _navigate_bidir_method(
 
 
 KoopmanModel.navigate_bidir = _navigate_bidir_method  # type: ignore[attr-defined]
+
+
+def _pack_u64_words_to_int(arr: np.ndarray) -> int:
+    acc = 0
+    for w_i, word in enumerate(arr):
+        acc |= int(word) << (64 * w_i)
+    return acc
+
+
+def _gf2_mat_to_row_ints(mat: np.ndarray, dim: int) -> list[int]:
+    return [_pack_u64_words_to_int(mat[i]) for i in range(dim)]
+
+
+def _gf2_apply_rows_int(rows: Sequence[int], vec: int) -> int:
+    out = 0
+    for i, r in enumerate(rows):
+        if (r & vec).bit_count() & 1:
+            out |= 1 << i
+    return out
+
+
+def _gf2_invert_rows_int(rows: Sequence[int], dim: int) -> list[int] | None:
+    a = list(rows)
+    inv = [1 << i for i in range(dim)]
+    for col in range(dim):
+        piv = -1
+        for r in range(col, dim):
+            if (a[r] >> col) & 1:
+                piv = r
+                break
+        if piv == -1:
+            return None
+        if piv != col:
+            a[col], a[piv] = a[piv], a[col]
+            inv[col], inv[piv] = inv[piv], inv[col]
+        for r in range(dim):
+            if r != col and ((a[r] >> col) & 1):
+                a[r] ^= a[col]
+                inv[r] ^= inv[col]
+    return inv
+
+
+def _navigate_bidir_arbitrary_py(
+    self: KoopmanModel,
+    *,
+    state_mask: int,
+    target_state_mask: int,
+    max_depth: int,
+    max_visited_per_side: int,
+    t0: float,
+) -> NavigationResult:
+    """Exact arbitrary-width GF(2) bidirectional Meet-in-the-Middle fallback for Koopman dim > 64."""
+    v0 = _pack_u64_words_to_int(self.lift(state_mask))
+    vt = _pack_u64_words_to_int(self.lift(target_state_mask))
+    if v0 == vt:
+        return NavigationResult(True, "found", (), (), 0, 1, (time.perf_counter() - t0) * 1000.0)
+    fwd_mats = [_gf2_mat_to_row_ints(Ka, self.dim) for Ka in self.K]
+    inv_mats: list[list[int]] = []
+    for rows in fwd_mats:
+        inv = _gf2_invert_rows_int(rows, self.dim)
+        if inv is None:
+            return NavigationResult(False, "singular_action", (), (), -1, 0, (time.perf_counter() - t0) * 1000.0)
+        inv_mats.append(inv)
+    n_acts = len(fwd_mats)
+    fwd_seen: dict[int, tuple[int, ...]] = {v0: ()}
+    bwd_seen: dict[int, tuple[int, ...]] = {vt: ()}
+    fwd_front: list[int] = [v0]
+    bwd_front: list[int] = [vt]
+    fwd_depth = 0
+    bwd_depth = 0
+    capped = False
+    while fwd_front and bwd_front and (fwd_depth + bwd_depth) < max_depth:
+        expand_fwd = len(fwd_front) <= len(bwd_front)
+        if expand_fwd:
+            nxt_front: list[int] = []
+            for cur in fwd_front:
+                path = fwd_seen[cur]
+                for a_i in range(n_acts):
+                    nv = _gf2_apply_rows_int(fwd_mats[a_i], cur)
+                    if nv in fwd_seen:
+                        continue
+                    npath = (*path, a_i)
+                    if nv in bwd_seen:
+                        full = npath + tuple(reversed(bwd_seen[nv]))
+                        names = tuple(self.action_names[i] for i in full)
+                        return NavigationResult(
+                            True, "found", names, full, len(full),
+                            len(fwd_seen) + len(bwd_seen) + 1,
+                            (time.perf_counter() - t0) * 1000.0,
+                        )
+                    if len(fwd_seen) >= max_visited_per_side:
+                        capped = True
+                        break
+                    fwd_seen[nv] = npath
+                    nxt_front.append(nv)
+                if capped:
+                    break
+            fwd_front = nxt_front
+            fwd_depth += 1
+        else:
+            nxt_front = []
+            for cur in bwd_front:
+                path = bwd_seen[cur]
+                for a_i in range(n_acts):
+                    pv = _gf2_apply_rows_int(inv_mats[a_i], cur)
+                    if pv in bwd_seen:
+                        continue
+                    npath = (*path, a_i)
+                    if pv in fwd_seen:
+                        full = fwd_seen[pv] + tuple(reversed(npath))
+                        names = tuple(self.action_names[i] for i in full)
+                        return NavigationResult(
+                            True, "found", names, full, len(full),
+                            len(fwd_seen) + len(bwd_seen) + 1,
+                            (time.perf_counter() - t0) * 1000.0,
+                        )
+                    if len(bwd_seen) >= max_visited_per_side:
+                        capped = True
+                        break
+                    bwd_seen[pv] = npath
+                    nxt_front.append(pv)
+                if capped:
+                    break
+            bwd_front = nxt_front
+            bwd_depth += 1
+        if capped:
+            break
+    return NavigationResult(
+        False,
+        "visited_cap" if capped else "unreachable",
+        (), (), -1,
+        len(fwd_seen) + len(bwd_seen),
+        (time.perf_counter() - t0) * 1000.0,
+    )
+
+
+def _navigate_adjoint_arbitrary_py(
+    self: KoopmanModel,
+    *,
+    state_mask: int,
+    active_idx: Sequence[int],
+    target_bits: int,
+    max_depth: int,
+    max_fwd_states: int,
+    max_bwd_ops: int,
+    t0: float,
+) -> NavigationResult:
+    """Exact arbitrary-width singular-safe adjoint pullback Meet-in-the-Middle fallback."""
+    v0 = _pack_u64_words_to_int(self.lift(state_mask))
+    k_rows = [_gf2_mat_to_row_ints(Ka, self.dim) for Ka in self.K]
+    h0 = tuple(_pack_u64_words_to_int(self.C[r]) for r in active_idx)
+
+    def _eval_h(h_rows: tuple[int, ...], vec: int) -> int:
+        out = 0
+        for j, hr in enumerate(h_rows):
+            if (hr & vec).bit_count() & 1:
+                out |= 1 << j
+        return out
+
+    def _pullback_h(h_rows: tuple[int, ...], act_rows: Sequence[int]) -> tuple[int, ...]:
+        res: list[int] = []
+        for hr in h_rows:
+            acc = 0
+            m = hr
+            while m:
+                lsb = m & -m
+                acc ^= act_rows[lsb.bit_length() - 1]
+                m ^= lsb
+            res.append(acc)
+        return tuple(res)
+
+    if _eval_h(h0, v0) == target_bits:
+        return NavigationResult(True, "found", (), (), 0, 1, (time.perf_counter() - t0) * 1000.0)
+
+    n_acts = len(k_rows)
+    fwd_depth = max_depth // 2
+    bwd_depth = max_depth - fwd_depth
+
+    fwd_seen: dict[int, tuple[int, ...]] = {v0: ()}
+    q_fwd: deque[tuple[int, int]] = deque([(v0, 0)])
+    capped = False
+    while q_fwd:
+        cur, d = q_fwd.popleft()
+        if d >= fwd_depth:
+            continue
+        p = fwd_seen[cur]
+        for a_i in range(n_acts):
+            nv = _gf2_apply_rows_int(k_rows[a_i], cur)
+            if nv in fwd_seen:
+                continue
+            np_path = (*p, a_i)
+            if _eval_h(h0, nv) == target_bits:
+                names = tuple(self.action_names[i] for i in np_path)
+                return NavigationResult(
+                    True, "found", names, np_path, len(np_path),
+                    len(fwd_seen) + 1, (time.perf_counter() - t0) * 1000.0,
+                )
+            if len(fwd_seen) >= max_fwd_states:
+                capped = True
+                break
+            fwd_seen[nv] = np_path
+            q_fwd.append((nv, d + 1))
+        if capped:
+            break
+
+    fwd_items = sorted(fwd_seen.items(), key=lambda kv: len(kv[1]))
+    bwd_seen: dict[tuple[int, ...], tuple[int, ...]] = {h0: ()}
+    q_bwd: deque[tuple[tuple[int, ...], int]] = deque([(h0, 0)])
+    best_path: tuple[int, ...] | None = None
+    while q_bwd:
+        cur_h, d = q_bwd.popleft()
+        if d >= bwd_depth:
+            continue
+        p = bwd_seen[cur_h]
+        for a_i in range(n_acts):
+            nh = _pullback_h(cur_h, k_rows[a_i])
+            if nh in bwd_seen:
+                continue
+            np_path = (a_i, *p)
+            for fv, fpath in fwd_items:
+                if _eval_h(nh, fv) == target_bits:
+                    cand = fpath + np_path
+                    if best_path is None or len(cand) < len(best_path):
+                        best_path = cand
+                    break
+            if best_path is not None and len(best_path) <= d + 1:
+                names = tuple(self.action_names[i] for i in best_path)
+                return NavigationResult(
+                    True, "found", names, best_path, len(best_path),
+                    len(fwd_seen) + len(bwd_seen) + 1, (time.perf_counter() - t0) * 1000.0,
+                )
+            if len(bwd_seen) >= max_bwd_ops:
+                capped = True
+                break
+            bwd_seen[nh] = np_path
+            q_bwd.append((nh, d + 1))
+        if capped:
+            break
+
+    if best_path is not None:
+        names = tuple(self.action_names[i] for i in best_path)
+        return NavigationResult(
+            True, "found", names, best_path, len(best_path),
+            len(fwd_seen) + len(bwd_seen), (time.perf_counter() - t0) * 1000.0,
+        )
+    return NavigationResult(
+        False,
+        "visited_cap" if capped else "unreachable",
+        (), (), -1,
+        len(fwd_seen) + len(bwd_seen),
+        (time.perf_counter() - t0) * 1000.0,
+    )
 
 
 @dataclass
@@ -783,11 +1043,9 @@ def _navigate_adjoint_method(
     max_fwd_states: int = 100_000,
     max_bwd_ops: int = 50_000,
 ) -> NavigationResult:
-    """Singular-safe Adjoint Pullback Meet-in-the-Middle shortest-path navigation (d <= 64, m <= 16).
+    """Singular-safe Adjoint Pullback Meet-in-the-Middle shortest-path navigation (arbitrary dim & obs count).
     Pulls back the partial readout hyperplane H_{aw} = H_w * K_a without requiring invertible K_a."""
     t0 = time.perf_counter()
-    if self.dim > 256:
-        raise ValueError("navigate_adjoint supports Koopman dimension d <= 256")
     active_idx = []
     target_bits = 0
     for idx, (k, val) in enumerate(target_obs.items()):
@@ -796,8 +1054,19 @@ def _navigate_adjoint_method(
         if int(val) & 1:
             target_bits |= (1 << idx)
     m = len(active_idx)
-    if m == 0 or m > 64:
-        raise ValueError("navigate_adjoint requires 1 <= len(target_obs) <= 64")
+    if m == 0:
+        raise ValueError("navigate_adjoint requires len(target_obs) >= 1")
+    if self.dim > 256 or m > 64:
+        return _navigate_adjoint_arbitrary_py(
+            self,
+            state_mask=state_mask,
+            active_idx=active_idx,
+            target_bits=target_bits,
+            max_depth=max_depth,
+            max_fwd_states=max_fwd_states,
+            max_bwd_ops=max_bwd_ops,
+            t0=t0,
+        )
 
     v0_vec = np.ascontiguousarray(self.lift(state_mask), dtype=np.uint64)
     K_mw = np.ascontiguousarray(np.stack(self.K, axis=0), dtype=np.uint64)
