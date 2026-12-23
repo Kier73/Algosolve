@@ -127,7 +127,7 @@ def analyze_circuit(
     comp = None
     if mf["fused_t"] == 0:
         regime = "CLIFFORD_TRIVIAL"
-    elif mf["opt_width"] > 0 and n_qubits <= 10:
+    elif mf["opt_width"] > 0:
         comp = compress_circuit_adjoint(gates, n_qubits=n_qubits, max_paulis=4, max_depth=8)
         if comp["compressed"]:
             active_gates = comp["compressed_gates"]
@@ -159,13 +159,14 @@ def analyze_f2_dynamics(
     observables: Mapping[str, Sequence[int]] | None = None,
     max_degree: int = 2,
     auto_escalate_d3: bool = True,
+    max_koopman_dim: int = 1024,
 ) -> dict[str, Any]:
     """Probe F_2 nonlinear dynamics via backward invariant distillation (D=2, auto-escalating to D=3
-    on small n when D=2 collapses) and optional forward Koopman closure."""
+    when D=2 collapses) and optional forward Koopman closure."""
     t0 = time.perf_counter()
     dist = distill_koopman_invariants(n_vars, actions, max_degree=max_degree)
     used_deg = max_degree
-    if auto_escalate_d3 and max_degree == 2 and dist.distilled_dim <= 1 and n_vars <= 12:
+    if auto_escalate_d3 and max_degree == 2 and dist.distilled_dim <= 1:
         dist3 = distill_koopman_invariants(n_vars, actions, max_degree=3)
         if dist3.distilled_dim > dist.distilled_dim:
             dist = dist3
@@ -173,7 +174,7 @@ def analyze_f2_dynamics(
 
     km_info = None
     if observables:
-        km = build_koopman_closure(n_vars, actions, observables, max_dim=128)
+        km = build_koopman_closure(n_vars, actions, observables, max_dim=max_koopman_dim)
         km_info = {
             "status": km.status,
             "dim": km.dim,
