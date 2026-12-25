@@ -6,8 +6,10 @@ import pytest
 from algosolve.combinatorial_symbreak import (
     encode_ramsey_cnf,
     encode_schur_cnf,
+    encode_vdw_cnf,
     solve_ramsey,
     solve_schur,
+    solve_vdw,
 )
 from algosolve.sat import solve_cnf
 
@@ -76,3 +78,18 @@ def test_odd_vertex_color_swap_symmetry_breaking_is_sound():
     r44_17 = solve_ramsey(17, 4, 4, stab_levels=3, color_swap=True)
     assert r44_17["status"] == "SAT" and r44_17["raw_verified"] is True
     assert r44_17["color_swap_applied"] is True
+
+
+def test_vdw_sbp_exact_both_sides_and_validation():
+    for n_sat, n_unsat, k1, k2 in [(8, 9, 3, 3), (21, 22, 3, 5), (34, 35, 4, 4), (31, 32, 3, 6)]:
+        sat_r = solve_vdw(n_sat, k1, k2, sym_break=True)
+        assert sat_r["status"] == "SAT" and sat_r["raw_verified"] is True
+        unsat_r = solve_vdw(n_unsat, k1, k2, sym_break=True)
+        assert unsat_r["status"] == "UNSAT"
+
+    with pytest.raises(ValueError):
+        encode_vdw_cnf(0, 3, 3)
+    with pytest.raises(ValueError):
+        encode_vdw_cnf(10, 1, 3)
+    with pytest.raises(ValueError):
+        encode_vdw_cnf(True, 3, 3)  # type: ignore[arg-type]

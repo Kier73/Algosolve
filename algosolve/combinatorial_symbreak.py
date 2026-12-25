@@ -212,10 +212,93 @@ def solve_schur(
     return {**meta, **res, "raw_verified": raw_verified}
 
 
+def encode_vdw_cnf(
+    n: int,
+    k1: int,
+    k2: int,
+    *,
+    sym_break: bool = True,
+) -> tuple[int, list[list[int]], dict[str, Any]]:
+    """Build exact CNF for 2-color Van der Waerden W(2; k1, k2) on {1..n} with sound Z_2/Z_2xZ_2 SBP.
+
+    Group action on 2-colorings c : {1..n} -> {0, 1}:
+    - Reversal rho(c)(i) = c(n + 1 - i) preserves every arithmetic progression of every length.
+    - Color flip tau(c)(i) = 1 - c(i) preserves monochromatic APs whenever k1 == k2.
+    Sound orbit representative constraints:
+    - When k1 == k2: fix c(1) = 1 (breaks tau on every orbit), and when c(1) == c(n) == 1
+      enforce c(2) >= c(n - 1) (breaks rho inside the fixed-endpoint stabilizer!).
+    - When k1 != k2: enforce c(1) >= c(n), and when c(1) == c(n) enforce c(2) >= c(n - 1)
+      (lexicographic rho-orbit leader).
+    """
+    if any(type(v) is not int for v in (n, k1, k2)) or n < 1 or k1 < 2 or k2 < 2:
+        raise ValueError("n >= 1 and k1, k2 >= 2 must be integers")
+
+    raw_clauses: list[list[int]] = []
+    # Forbid monochromatic color-1 (True) AP of length k1
+    for a in range(1, n + 1):
+        max_d = (n - a) // (k1 - 1)
+        for d in range(1, max_d + 1):
+            raw_clauses.append([-(a + j * d) for j in range(k1)])
+    # Forbid monochromatic color-0 (False) AP of length k2
+    for a in range(1, n + 1):
+        max_d = (n - a) // (k2 - 1)
+        for d in range(1, max_d + 1):
+            raw_clauses.append([a + j * d for j in range(k2)])
+
+    sbp_clauses: list[list[int]] = []
+    if sym_break and n >= 1:
+        if k1 == k2:
+            sbp_clauses.append([1])
+            if n >= 4:
+                # If c(1)=1 and c(n)=1, then c(2) >= c(n-1)
+                sbp_clauses.append([-1, -n, -(n - 1), 2])
+        elif n >= 2:
+            # c(1) >= c(n)
+            sbp_clauses.append([-n, 1])
+            if n >= 4:
+                # If c(1)==c(n)==1, c(2) >= c(n-1); if c(1)==c(n)==0, c(2) >= c(n-1)
+                sbp_clauses.append([-1, -n, -(n - 1), 2])
+                sbp_clauses.append([1, n, -(n - 1), 2])
+
+    meta = {
+        "problem": "van_der_waerden",
+        "n": n,
+        "k1": k1,
+        "k2": k2,
+        "n_vars": n,
+        "raw_clause_count": len(raw_clauses),
+        "sbp_clause_count": len(sbp_clauses),
+        "sym_break": sym_break,
+    }
+    return n, raw_clauses + sbp_clauses, meta
+
+
+def solve_vdw(
+    n: int,
+    k1: int,
+    k2: int,
+    *,
+    sym_break: bool = True,
+    max_conflicts: int = 500_000,
+) -> dict[str, Any]:
+    """Solve 2-color Van der Waerden W(2; k1, k2) on {1..n} with sound SBP & raw-clause check."""
+    n_vars, clauses, meta = encode_vdw_cnf(n, k1, k2, sym_break=sym_break)
+    res = solve_cnf(n_vars, clauses, max_conflicts=max_conflicts, verify=True)
+    raw_verified = False
+    if res["status"] == "SAT" and res["model"] is not None:
+        raw_clauses = clauses[: meta["raw_clause_count"]]
+        raw_verified = verify_cnf_model(raw_clauses, res["model"])
+        if not raw_verified:
+            raise RuntimeError("VdW SAT witness failed independent raw-clause verification")
+    return {**meta, **res, "raw_verified": raw_verified}
+
+
 __all__ = [
     "encode_ramsey_cnf",
     "encode_schur_cnf",
+    "encode_vdw_cnf",
     "solve_ramsey",
     "solve_schur",
+    "solve_vdw",
     "verify_cnf_model",
 ]
