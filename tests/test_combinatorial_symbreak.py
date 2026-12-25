@@ -58,4 +58,21 @@ def test_invalid_parameters_rejected():
     with pytest.raises(ValueError):
         encode_ramsey_cnf(1, 3, 3)
     with pytest.raises(ValueError):
+        encode_ramsey_cnf(6, 3, 3, stab_levels=13)
+    with pytest.raises(ValueError):
+        encode_ramsey_cnf(True, 3, 3)  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
         encode_schur_cnf(0, 3)
+    with pytest.raises(ValueError):
+        encode_schur_cnf(4, True)  # type: ignore[arg-type]
+
+
+def test_odd_vertex_color_swap_symmetry_breaking_is_sound():
+    # For odd n = 2m + 1, deg_R(0) + deg_B(0) = 2m => max >= m = n // 2
+    r33_5 = solve_ramsey(5, 3, 3, stab_levels=2, color_swap=True)
+    assert r33_5["status"] == "SAT" and r33_5["raw_verified"] is True
+    assert r33_5["color_swap_applied"] is True
+
+    r44_17 = solve_ramsey(17, 4, 4, stab_levels=3, color_swap=True)
+    assert r44_17["status"] == "SAT" and r44_17["raw_verified"] is True
+    assert r44_17["color_swap_applied"] is True

@@ -28,16 +28,23 @@ from .sat import solve_cnf
 
 def verify_cnf_model(clauses: Sequence[Sequence[int]], model: Sequence[int]) -> bool:
     """Independently verify a 0/1 variable assignment list against raw CNF clauses."""
+    n_vars = len(model)
     for cl in clauses:
         ok = False
         for lit in cl:
-            var_val = model[abs(lit) - 1]
+            idx = abs(lit)
+            if idx < 1 or idx > n_vars:
+                return False
+            var_val = model[idx - 1]
             if (lit > 0 and var_val == 1) or (lit < 0 and var_val == 0):
                 ok = True
                 break
         if not ok:
             return False
     return True
+
+
+MAX_STAB_LEVELS = 12
 
 
 def encode_ramsey_cnf(
@@ -49,10 +56,12 @@ def encode_ramsey_cnf(
     color_swap: bool = True,
 ) -> tuple[int, list[list[int]], dict[str, Any]]:
     """Build exact CNF for Ramsey R(s_red, t_blue) on K_{n_verts} with sound orbit SBP."""
+    if any(type(v) is not int for v in (n_verts, s_red, t_blue, stab_levels)):
+        raise ValueError("n_verts, s_red, t_blue, and stab_levels must be integers")
     if n_verts < 2 or s_red < 2 or t_blue < 2:
         raise ValueError("n_verts, s_red, and t_blue must be >= 2")
-    if stab_levels < 0:
-        raise ValueError("stab_levels must be >= 0")
+    if stab_levels < 0 or stab_levels > MAX_STAB_LEVELS:
+        raise ValueError(f"stab_levels must be in [0, {MAX_STAB_LEVELS}]")
 
     edge_var: dict[tuple[int, int], int] = {}
     vid = 1
@@ -80,8 +89,10 @@ def encode_ramsey_cnf(
     if stab_levels >= 1 and n_verts >= 3:
         for j in range(1, n_verts - 1):
             sbp_clauses.append([-edge_var[(0, j + 1)], edge_var[(0, j)]])
-        # Z_2 majority-color pivot when s_red == t_blue and n_verts is even (n = 2m => deg_R(0) >= m)
-        if color_swap and s_red == t_blue and (n_verts % 2 == 0):
+        # Z_2 majority-color pivot when s_red == t_blue:
+        # deg_R(0) + deg_B(0) = n_verts - 1 => max(deg_R(0), deg_B(0)) >= ceil((n_verts - 1)/2) = n_verts // 2
+        # holds for ALL n_verts >= 3 (both even and odd), hence WLOG x_{0, n_verts // 2} = True.
+        if color_swap and s_red == t_blue:
             sbp_clauses.append([edge_var[(0, n_verts // 2)]])
         for k in range(1, min(stab_levels, n_verts - 2)):
             for j in range(k + 1, n_verts - 1):
@@ -102,7 +113,7 @@ def encode_ramsey_cnf(
         "raw_clause_count": len(raw_clauses),
         "sbp_clause_count": len(sbp_clauses),
         "stab_levels": stab_levels,
-        "color_swap_applied": bool(stab_levels >= 1 and color_swap and s_red == t_blue and (n_verts % 2 == 0)),
+        "color_swap_applied": bool(stab_levels >= 1 and n_verts >= 3 and color_swap and s_red == t_blue),
     }
     return n_vars, raw_clauses + sbp_clauses, meta
 
@@ -114,8 +125,8 @@ def encode_schur_cnf(
     sym_break: bool = True,
 ) -> tuple[int, list[list[int]], dict[str, Any]]:
     """Build exact CNF for Schur coloring of {1..n} with k_colors and S_k first-occurrence SBP."""
-    if n < 1 or k_colors < 1:
-        raise ValueError("n and k_colors must be >= 1")
+    if type(n) is not int or type(k_colors) is not int or n < 1 or k_colors < 1:
+        raise ValueError("n and k_colors must be integers >= 1")
 
     def var(x: int, c: int) -> int:
         return (x - 1) * k_colors + c + 1
