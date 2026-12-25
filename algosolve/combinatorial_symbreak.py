@@ -1,0 +1,209 @@
+"""Provably sound group-orbit symmetry-breaking CNF encoders for combinatorial frontiers.
+
+Mathematical Guarantees (formally mirrored in VLMath.Core.Stage29FrontierSoundness):
+1. **Ramsey R(s, t) on K_n — Iterated Vertex-Stabilizer Chain Stab(0, ..., k-1) x Z_2:**
+   Any graph coloring avoiding red K_s and blue K_t remains clique-free under any vertex
+   permutation pi in S_n (and under Red <-> Blue swap when s == t). By induction on k:
+   - Step 0: Permute {1..n-1} so row 0 is sorted descending (x_{0,1} >= ... >= x_{0,n-1}).
+     If s == t and n = 2m is even, Z_2 color-swap ensures deg_R(0) >= m, hence x_{0,m} = True.
+   - Step k >= 1: Fixing {0..k}, every equivalence class of {k+1..n-1} with equal prefix
+     (x_{0,j}, ..., x_{k-1,j}) is a contiguous interval; permuting within each class sorts
+     row k descending while leaving rows 0..k-1 invariant.
+   Hence raw CNF is satisfiable <=> symmetry-broken CNF is satisfiable.
+
+2. **Schur S(k) on {1..n} — S_k First-Occurrence Color Relabeling:**
+   Relabeling colors by order of first appearance in 1..n is a bijection sigma in S_k,
+   preserving monochromatic sum-free triples a + b = c:
+   - c(1) = 0; for c >= 1 and x <= c, x cannot receive color c;
+   - for c >= 1 and x > c, v(x, c) => OR_{y=c..x-1} v(y, c-1).
+   Hence raw CNF is satisfiable <=> symmetry-broken CNF is satisfiable.
+"""
+from __future__ import annotations
+
+from itertools import combinations
+from typing import Any, Sequence
+
+from .sat import solve_cnf
+
+
+def verify_cnf_model(clauses: Sequence[Sequence[int]], model: Sequence[int]) -> bool:
+    """Independently verify a 0/1 variable assignment list against raw CNF clauses."""
+    for cl in clauses:
+        ok = False
+        for lit in cl:
+            var_val = model[abs(lit) - 1]
+            if (lit > 0 and var_val == 1) or (lit < 0 and var_val == 0):
+                ok = True
+                break
+        if not ok:
+            return False
+    return True
+
+
+def encode_ramsey_cnf(
+    n_verts: int,
+    s_red: int,
+    t_blue: int,
+    *,
+    stab_levels: int = 3,
+    color_swap: bool = True,
+) -> tuple[int, list[list[int]], dict[str, Any]]:
+    """Build exact CNF for Ramsey R(s_red, t_blue) on K_{n_verts} with sound orbit SBP."""
+    if n_verts < 2 or s_red < 2 or t_blue < 2:
+        raise ValueError("n_verts, s_red, and t_blue must be >= 2")
+    if stab_levels < 0:
+        raise ValueError("stab_levels must be >= 0")
+
+    edge_var: dict[tuple[int, int], int] = {}
+    vid = 1
+    for i in range(n_verts):
+        for j in range(i + 1, n_verts):
+            edge_var[(i, j)] = vid
+            vid += 1
+    n_vars = vid - 1
+
+    raw_clauses: list[list[int]] = []
+    for comb in combinations(range(n_verts), s_red):
+        raw_clauses.append([
+            -edge_var[(comb[a], comb[b])]
+            for a in range(s_red)
+            for b in range(a + 1, s_red)
+        ])
+    for comb in combinations(range(n_verts), t_blue):
+        raw_clauses.append([
+            edge_var[(comb[a], comb[b])]
+            for a in range(t_blue)
+            for b in range(a + 1, t_blue)
+        ])
+
+    sbp_clauses: list[list[int]] = []
+    if stab_levels >= 1 and n_verts >= 3:
+        for j in range(1, n_verts - 1):
+            sbp_clauses.append([-edge_var[(0, j + 1)], edge_var[(0, j)]])
+        # Z_2 majority-color pivot when s_red == t_blue and n_verts is even (n = 2m => deg_R(0) >= m)
+        if color_swap and s_red == t_blue and (n_verts % 2 == 0):
+            sbp_clauses.append([edge_var[(0, n_verts // 2)]])
+        for k in range(1, min(stab_levels, n_verts - 2)):
+            for j in range(k + 1, n_verts - 1):
+                for bits in range(1 << k):
+                    prefix: list[int] = []
+                    for r in range(k):
+                        b = (bits >> r) & 1
+                        prefix.append(-edge_var[(r, j)] if b else edge_var[(r, j)])
+                        prefix.append(-edge_var[(r, j + 1)] if b else edge_var[(r, j + 1)])
+                    sbp_clauses.append(prefix + [-edge_var[(k, j + 1)], edge_var[(k, j)]])
+
+    meta = {
+        "problem": "ramsey",
+        "n_verts": n_verts,
+        "s_red": s_red,
+        "t_blue": t_blue,
+        "n_vars": n_vars,
+        "raw_clause_count": len(raw_clauses),
+        "sbp_clause_count": len(sbp_clauses),
+        "stab_levels": stab_levels,
+        "color_swap_applied": bool(stab_levels >= 1 and color_swap and s_red == t_blue and (n_verts % 2 == 0)),
+    }
+    return n_vars, raw_clauses + sbp_clauses, meta
+
+
+def encode_schur_cnf(
+    n: int,
+    k_colors: int,
+    *,
+    sym_break: bool = True,
+) -> tuple[int, list[list[int]], dict[str, Any]]:
+    """Build exact CNF for Schur coloring of {1..n} with k_colors and S_k first-occurrence SBP."""
+    if n < 1 or k_colors < 1:
+        raise ValueError("n and k_colors must be >= 1")
+
+    def var(x: int, c: int) -> int:
+        return (x - 1) * k_colors + c + 1
+
+    raw_clauses: list[list[int]] = []
+    for x in range(1, n + 1):
+        raw_clauses.append([var(x, c) for c in range(k_colors)])
+        for c1 in range(k_colors):
+            for c2 in range(c1 + 1, k_colors):
+                raw_clauses.append([-var(x, c1), -var(x, c2)])
+    for a in range(1, n + 1):
+        for b in range(a, n + 1):
+            s = a + b
+            if s > n:
+                break
+            for c in range(k_colors):
+                if a == b:
+                    raw_clauses.append([-var(a, c), -var(s, c)])
+                else:
+                    raw_clauses.append([-var(a, c), -var(b, c), -var(s, c)])
+
+    sbp_clauses: list[list[int]] = []
+    if sym_break:
+        sbp_clauses.append([var(1, 0)])
+        for c in range(1, k_colors):
+            for x in range(1, min(c + 1, n + 1)):
+                sbp_clauses.append([-var(x, c)])
+            for x in range(c + 1, n + 1):
+                sbp_clauses.append([-var(x, c)] + [var(y, c - 1) for y in range(c, x)])
+
+    meta = {
+        "problem": "schur",
+        "n": n,
+        "k_colors": k_colors,
+        "n_vars": n * k_colors,
+        "raw_clause_count": len(raw_clauses),
+        "sbp_clause_count": len(sbp_clauses),
+        "sym_break": sym_break,
+    }
+    return n * k_colors, raw_clauses + sbp_clauses, meta
+
+
+def solve_ramsey(
+    n_verts: int,
+    s_red: int,
+    t_blue: int,
+    *,
+    stab_levels: int = 3,
+    color_swap: bool = True,
+    max_conflicts: int = 500_000,
+) -> dict[str, Any]:
+    """Solve R(s_red, t_blue) on K_{n_verts} with sound SBP and independent raw-clause check."""
+    n_vars, clauses, meta = encode_ramsey_cnf(
+        n_verts, s_red, t_blue, stab_levels=stab_levels, color_swap=color_swap,
+    )
+    res = solve_cnf(n_vars, clauses, max_conflicts=max_conflicts, verify=True)
+    raw_verified = False
+    if res["status"] == "SAT" and res["model"] is not None:
+        raw_clauses = clauses[: meta["raw_clause_count"]]
+        raw_verified = verify_cnf_model(raw_clauses, res["model"])
+        if not raw_verified:
+            raise RuntimeError("Ramsey SAT witness failed independent raw-clause verification")
+    return {**meta, **res, "raw_verified": raw_verified}
+
+
+def solve_schur(
+    n: int,
+    k_colors: int,
+    *,
+    sym_break: bool = True,
+    max_conflicts: int = 500_000,
+) -> dict[str, Any]:
+    """Solve Schur(n, k_colors) with S_k color-order SBP and independent raw-clause check."""
+    n_vars, clauses, meta = encode_schur_cnf(n, k_colors, sym_break=sym_break)
+    res = solve_cnf(n_vars, clauses, max_conflicts=max_conflicts, verify=True)
+    raw_verified = False
+    if res["status"] == "SAT" and res["model"] is not None:
+        raw_clauses = clauses[: meta["raw_clause_count"]]
+        raw_verified = verify_cnf_model(raw_clauses, res["model"])
+        if not raw_verified:
+            raise RuntimeError("Schur SAT witness failed independent raw-clause verification")
+    return {**meta, **res, "raw_verified": raw_verified}
+
+
+__all__ = [
+    "encode_ramsey_cnf",
+    "encode_schur_cnf",
+    "solve_ramsey",
+    "solve_schur",
+    "verify_cnf_model",
+]
