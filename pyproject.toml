@@ -26,3 +26,6 @@ include = ["algosolve*"]
 
 [tool.setuptools.package-data]
 algosolve = ["*.json", "*.so", "*.dylib", "*.dll"]
+
+[tool.ruff]
+src = ["."]

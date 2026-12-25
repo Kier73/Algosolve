@@ -20,8 +20,9 @@ Mathematical Guarantees (formally mirrored in VLMath.Core.Stage29FrontierSoundne
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
 from itertools import combinations
-from typing import Any, Sequence
+from typing import Any
 
 from .sat import solve_cnf
 
