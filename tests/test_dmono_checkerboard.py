@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from algosolve.dmono_checkerboard import (
     DMonoLowerCertificate,
     DMonoUpperCertificate,
@@ -54,6 +56,16 @@ def test_adversarial_lower_certificate_tampering_rejected() -> None:
     oob = DMonoLowerCertificate(n=32, parity=0, points=((32, 0),))
     assert not verify_dmono_lower_certificate(oob)
 
+    # 5. Boolean coordinates / parameters MUST be rejected (bool is a subclass of int in Python!)
+    bool_pts = DMonoLowerCertificate(n=4, parity=0, points=((False, False), (True, True)))  # type: ignore[arg-type]
+    assert not verify_dmono_lower_certificate(bool_pts)
+    bool_n = DMonoLowerCertificate(n=True, parity=0, points=())  # type: ignore[arg-type]
+    assert not verify_dmono_lower_certificate(bool_n)
+    with pytest.raises(ValueError):
+        search_c2_valid_dmono_lower_certificate(0, 0)
+    with pytest.raises(ValueError):
+        search_c2_valid_dmono_lower_certificate(8, 2)
+
 
 def test_adversarial_upper_certificate_tampering_rejected() -> None:
     uc = extract_exact_dual_upper_certificate(32, 0, max_slope=1)
@@ -90,6 +102,19 @@ def test_adversarial_upper_certificate_tampering_rejected() -> None:
     dropped = DMonoUpperCertificate(n=uc.n, parity=uc.parity, scale=uc.scale, lines=uc.lines[1:])
     assert not verify_dmono_upper_certificate(dropped)
 
+    # 6. Boolean scale / weight / invalid board dimensions fail closed
+    bool_upper = DMonoUpperCertificate(
+        n=2,
+        parity=0,
+        scale=True,  # type: ignore[arg-type]
+        lines=(DualLineWeight(a=1, b=0, c=0, weight=1), DualLineWeight(a=1, b=0, c=1, weight=1)),
+    )
+    assert not verify_dmono_upper_certificate(bool_upper)
+    with pytest.raises(ValueError):
+        extract_exact_dual_upper_certificate(0, 0)
+    with pytest.raises(ValueError):
+        extract_exact_dual_upper_certificate(8, 2)
+
 
 def test_dmono_stage0_calibration_and_open_frontier_brackets() -> None:
     suite = run_dmono_frontier_suite()
@@ -123,9 +148,13 @@ def test_dmono_stage0_calibration_and_open_frontier_brackets() -> None:
         assert rec["certified_lower_bound"] == exp_lb
         assert rec["certified_upper_bound"] == exp_ub
         assert len(rec["parities"]) == exp_parities
+        # Compact dual scales prevent unary Peano Nat blowup in external Lean 4 kernels
+        for prec in rec["parities"]:
+            assert prec["dual_scale"] <= 150
 
     # Also verify direct single-instance helper
     inst32 = certify_dmono_instance(32, 0)
     assert inst32["lower_bound"] == 46
     assert inst32["upper_bound"] == 50
+    assert inst32["dual_scale"] <= 50
     assert inst32["lower_verified"] and inst32["upper_verified"]

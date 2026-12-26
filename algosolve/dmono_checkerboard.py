@@ -79,11 +79,16 @@ def collinear_int(p1: tuple[int, int], p2: tuple[int, int], p3: tuple[int, int])
 
 def verify_dmono_lower_certificate(cert: DMonoLowerCertificate) -> bool:
     """Zero-float independent verifier mirroring `VLMath.Phase2Discovery.checkDMonoLowerCert`."""
+    if type(cert.n) is not int or type(cert.parity) is not int:
+        return False
     if cert.n <= 0 or cert.parity not in (0, 1):
         return False
     seen: set[tuple[int, int]] = set()
-    for x, y in cert.points:
-        if not (isinstance(x, int) and isinstance(y, int)):
+    for pt in cert.points:
+        if len(pt) != 2:
+            return False
+        x, y = pt
+        if type(x) is not int or type(y) is not int:
             return False
         if not (0 <= x < cert.n and 0 <= y < cert.n):
             return False
@@ -104,9 +109,18 @@ def verify_dmono_lower_certificate(cert: DMonoLowerCertificate) -> bool:
 
 def verify_dmono_upper_certificate(cert: DMonoUpperCertificate) -> bool:
     """Zero-float independent verifier mirroring `VLMath.Phase2Discovery.checkDMonoUpperCert`."""
+    if type(cert.n) is not int or type(cert.parity) is not int or type(cert.scale) is not int:
+        return False
     if cert.n <= 0 or cert.parity not in (0, 1) or cert.scale <= 0:
         return False
     for line in cert.lines:
+        if (
+            type(line.a) is not int
+            or type(line.b) is not int
+            or type(line.c) is not int
+            or type(line.weight) is not int
+        ):
+            return False
         if line.a == 0 and line.b == 0:
             return False
         if line.weight < 0:
@@ -156,6 +170,24 @@ def _enumerate_board_lines(
     return pts, active
 
 
+def _reduce_dual_gcd(
+    n: int,
+    parity: int,
+    scale: int,
+    weighted_lines: list[DualLineWeight],
+) -> DMonoUpperCertificate:
+    g = scale
+    for dl in weighted_lines:
+        g = math.gcd(g, dl.weight)
+    if g > 1:
+        scale //= g
+        weighted_lines = [
+            DualLineWeight(a=dl.a, b=dl.b, c=dl.c, weight=dl.weight // g)
+            for dl in weighted_lines
+        ]
+    return DMonoUpperCertificate(n=n, parity=parity, scale=scale, lines=tuple(weighted_lines))
+
+
 def extract_exact_dual_upper_certificate(
     n: int,
     parity: int = 0,
@@ -163,12 +195,20 @@ def extract_exact_dual_upper_certificate(
     max_slope: int = 1,
     candidate_scales: tuple[int, ...] = (20, 50, 100, 200, 500, 1000, 5000),
 ) -> DMonoUpperCertificate:
-    """Extract an independently verified whole-number LP dual upper-bound certificate.
+    """Extract an independently verified minimal-scale whole-number LP dual upper-bound certificate.
 
-    Uses `scipy.optimize.linprog(..., method='highs')` strictly as an untrusted continuous
-    proposal oracle, rounds the dual multipliers into whole-number integer weights, and
-    verifies EVERY grid point `(x, y) in B_{n, parity}` in exact integer arithmetic.
+    Uses `scipy.optimize.linprog` / `milp` (HiGHS) strictly as an untrusted proposal oracle,
+    rounds & repairs dual multipliers into compact whole-number integer weights (preventing
+    Peano `Nat` blowup in external Lean 4 kernels like `con-leche`/`con-ron`), and verifies
+    EVERY grid point `(x, y) in B_{n, parity}` in exact zero-float integer arithmetic.
     """
+    if type(n) is not int or n <= 0:
+        raise ValueError(f"Board size n must be a positive int, got {n!r}")
+    if type(parity) is not int or parity not in (0, 1):
+        raise ValueError(f"Checkerboard parity must be 0 or 1, got {parity!r}")
+    if type(max_slope) is not int or max_slope < 1:
+        raise ValueError(f"max_slope must be an int >= 1, got {max_slope!r}")
+
     pts, active = _enumerate_board_lines(n, parity, max_slope=max_slope)
     m = len(pts)
 
@@ -178,7 +218,7 @@ def extract_exact_dual_upper_certificate(
 
     try:
         import numpy as np
-        from scipy.optimize import linprog
+        from scipy.optimize import Bounds, LinearConstraint, linprog, milp
         from scipy.sparse import lil_matrix
     except ImportError:
         assert verify_dmono_upper_certificate(best_cert)
@@ -204,41 +244,137 @@ def extract_exact_dual_upper_certificate(
         assert verify_dmono_upper_certificate(best_cert)
         return best_cert
 
+    lp_val = float(-res.fun)
+    target_ub = math.floor(lp_val + 1e-9)
     y_dual = -np.asarray(res.ineqlin.marginals, dtype=np.float64)
-    best_key = (best_cert.certified_upper_bound, len(best_cert.lines), best_cert.scale)
+    # Prefer lowest upper bound FIRST, then smallest integer scale (for fast Lean 4 kernel checking),
+    # then smallest total dual weight and line count.
+    best_key = (
+        best_cert.certified_upper_bound,
+        best_cert.scale,
+        best_cert.total_weight,
+        len(best_cert.lines),
+    )
 
-    for scale_proposal in candidate_scales:
-        cover = [0] * m
-        weighted_lines: list[DualLineWeight] = []
-        for ((a, b, c), idxs), y_val in zip(active, y_dual, strict=True):
-            wi = math.floor(float(y_val) * scale_proposal + 0.5)
-            if wi > 0:
-                weighted_lines.append(DualLineWeight(a=a, b=b, c=c, weight=wi))
-                for pt_idx in idxs:
-                    cover[pt_idx] += wi
-        min_cov = min(cover) if cover else 0
-        if min_cov <= 0:
-            continue
-        # Reduce by common GCD of scale and all line weights for minimal Lean 4 certificate size
-        g = min_cov
-        for dl in weighted_lines:
-            g = math.gcd(g, dl.weight)
-        if g > 1:
-            min_cov //= g
-            weighted_lines = [
-                DualLineWeight(a=dl.a, b=dl.b, c=dl.c, weight=dl.weight // g)
-                for dl in weighted_lines
-            ]
-        cand = DMonoUpperCertificate(
-            n=n,
-            parity=parity,
-            scale=min_cov,
-            lines=tuple(weighted_lines),
-        )
-        cand_key = (cand.certified_upper_bound, len(cand.lines), cand.scale)
-        if cand_key < best_key and verify_dmono_upper_certificate(cand):
+    def _consider(cand: DMonoUpperCertificate) -> None:
+        nonlocal best_cert, best_key
+        ckey = (cand.certified_upper_bound, cand.scale, cand.total_weight, len(cand.lines))
+        if ckey < best_key and verify_dmono_upper_certificate(cand):
             best_cert = cand
-            best_key = cand_key
+            best_key = ckey
+
+    # Stage 1: Compact-scale greedy-repaired integer rounding (hits optimal `target_ub` at tiny scales S <= 90)
+    slack = max(1e-9, (target_ub + 1) - lp_val)
+    s_lo = max(1, math.floor(1.0 / slack))
+    for s_prop in range(s_lo, min(s_lo + 140, 220)):
+        if best_cert.certified_upper_bound <= target_ub and best_cert.scale <= s_prop:
+            break
+        max_tot = ((target_ub + 1) * s_prop - 1) // 2
+        for offset in (0.0, 0.35, 0.5, 0.7, 0.999999):
+            w = [math.floor(float(yv) * s_prop + offset) for yv in y_dual]
+            cover = [0] * m
+            tot = 0
+            for l_idx, wi in enumerate(w):
+                if wi > 0:
+                    tot += wi
+                    for p_idx in active[l_idx][1]:
+                        cover[p_idx] += wi
+            while tot <= max_tot:
+                if min(cover) >= s_prop:
+                    break
+                best_l = -1
+                best_gain = 0
+                for l_idx, (_, idxs) in enumerate(active):
+                    gain = sum(1 for p_idx in idxs if cover[p_idx] < s_prop)
+                    if gain > best_gain:
+                        best_gain = gain
+                        best_l = l_idx
+                if best_l < 0:
+                    break
+                w[best_l] += 1
+                tot += 1
+                for p_idx in active[best_l][1]:
+                    cover[p_idx] += 1
+            min_cov = min(cover) if cover else 0
+            if min_cov > 0 and (2 * tot) // min_cov <= target_ub:
+                wlines = [
+                    DualLineWeight(a=a, b=b, c=c, weight=wi)
+                    for ((a, b, c), _), wi in zip(active, w, strict=True)
+                    if wi > 0
+                ]
+                _consider(_reduce_dual_gcd(n, parity, min_cov, wlines))
+        if best_cert.certified_upper_bound <= target_ub and best_cert.scale <= s_lo + 25:
+            break
+
+    # Stage 2: V4/D4 orbit-compressed MILP proposal for ultra-tight gaps (e.g. n=33 even, lp=51.958)
+    if max_slope == 1 and (
+        best_cert.certified_upper_bound > target_ub or best_cert.scale > 150
+    ):
+        orbits: dict[tuple[Any, ...], int] = {}
+        line_to_orb: list[int] = []
+        for (a, b, c), _ in active:
+            if (a, b) in ((0, 1), (1, 0)):
+                okey: tuple[Any, ...] = ("RC", min(c, n - 1 - c))
+            elif (a, b) == (1, -1):
+                okey = ("DIAG", abs(c)) if (n % 2 == 1) else ("DP", abs(c))
+            elif (a, b) == (1, 1):
+                okey = ("DIAG", abs(c - (n - 1))) if (n % 2 == 1) else ("DM", min(c, 2 * (n - 1) - c))
+            else:
+                okey = ("OTHER", a, b, c)
+            if okey not in orbits:
+                orbits[okey] = len(orbits)
+            line_to_orb.append(orbits[okey])
+        n_orb = len(orbits)
+        orb_size = [0] * n_orb
+        a_cov = lil_matrix((m, n_orb), dtype=np.float64)
+        for (_, idxs), o_idx in zip(active, line_to_orb, strict=True):
+            orb_size[o_idx] += 1
+            for p_idx in idxs:
+                a_cov[p_idx, o_idx] += 1.0
+        a_csc = a_cov.tocsc()
+        cost = np.array(orb_size, dtype=np.float64)
+        hi_cap = best_cert.scale if best_cert.certified_upper_bound <= target_ub else 200
+        # Coarse-to-fine scale probe for fast exact integer dual compression
+        milp_probes = sorted(
+            {s for s in (s_lo, s_lo + 10, s_lo + 25, 60, 90, 110, 125, 131, 140, 150) if s_lo <= s < hi_cap}
+        )
+        for s_try in milp_probes:
+            if best_cert.certified_upper_bound <= target_ub and best_cert.scale <= s_try:
+                break
+            max_tot = ((target_ub + 1) * s_try - 1) // 2
+            mres = milp(
+                c=cost,
+                integrality=np.ones(n_orb, dtype=np.int32),
+                bounds=Bounds(lb=0.0, ub=float(s_try)),
+                constraints=LinearConstraint(a_csc, lb=float(s_try), ub=np.inf),
+                options={"time_limit": 1.0},
+            )
+            if mres.success and mres.x is not None:
+                w_orb = [round(float(v)) for v in mres.x]
+                tot = sum(orb_size[o] * w_orb[o] for o in range(n_orb))
+                if tot <= max_tot:
+                    wlines = [
+                        DualLineWeight(a=a, b=b, c=c, weight=w_orb[o])
+                        for ((a, b, c), _), o in zip(active, line_to_orb, strict=True)
+                        if w_orb[o] > 0
+                    ]
+                    _consider(_reduce_dual_gcd(n, parity, s_try, wlines))
+
+    # Stage 3: Fallback candidate_scales scan if neither compact stage achieved `target_ub`
+    if best_cert.certified_upper_bound > target_ub:
+        for scale_proposal in candidate_scales:
+            cover = [0] * m
+            weighted_lines: list[DualLineWeight] = []
+            for ((a, b, c), idxs), y_val in zip(active, y_dual, strict=True):
+                wi = math.floor(float(y_val) * scale_proposal + 0.5)
+                if wi > 0:
+                    weighted_lines.append(DualLineWeight(a=a, b=b, c=c, weight=wi))
+                    for pt_idx in idxs:
+                        cover[pt_idx] += wi
+            min_cov = min(cover) if cover else 0
+            if min_cov <= 0:
+                continue
+            _consider(_reduce_dual_gcd(n, parity, min_cov, weighted_lines))
 
     assert verify_dmono_upper_certificate(best_cert)
     return best_cert
@@ -256,6 +392,14 @@ def search_c2_valid_dmono_lower_certificate(
     Exploits the exact parity-preserving involution `(x, y) <-> (n - 1 - x, n - 1 - y)` on
     `B_{n, parity}`, maintaining exact line-count arrays and guaranteeing zero collinear triples.
     """
+    if type(n) is not int or n <= 0:
+        raise ValueError(f"Board size n must be a positive int, got {n!r}")
+    if type(parity) is not int or parity not in (0, 1):
+        raise ValueError(f"Checkerboard parity must be 0 or 1, got {parity!r}")
+    if type(iterations) is not int or iterations < 0:
+        raise ValueError(f"iterations must be a non-negative int, got {iterations!r}")
+    if type(seed) is not int:
+        raise ValueError(f"seed must be a strict int, got {seed!r}")
     pts, active = _enumerate_board_lines(n, parity, max_slope=n)
     m = len(pts)
     idx_map = {p: i for i, p in enumerate(pts)}
