@@ -1,0 +1,9 @@
+# Enforce deterministic LF line endings for SHA-256-sealed capability artifacts & manifests
+.gitattributes text eol=lf
+capabilities/*.capability.json text eol=lf
+algosolve/lrat_proof_factory.py text eol=lf
+algosolve/combinatorial_symbreak.py text eol=lf
+src/algosolve_lrat.c text eol=lf
+algosolve/*.dll binary
+algosolve/*.so binary
+algosolve/*.dylib binary

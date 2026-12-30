@@ -222,3 +222,29 @@ __all__.extend([
     "export_obstruction_record",
     "route_vl_task",
 ])
+
+from .lrat_proof_factory import (
+    build_balanced_cubes,
+    certify_php_lrat,
+    certify_ramsey_lrat,
+    certify_schur_lrat,
+    certify_vdw_lrat,
+    cube_and_conquer_certify_lrat,
+    encode_php_cnf,
+    run_capability_proof_factory,
+    solve_and_certify_lrat,
+    verify_with_vl64_micro_proof,
+)
+
+__all__.extend([
+    "build_balanced_cubes",
+    "certify_php_lrat",
+    "certify_ramsey_lrat",
+    "certify_schur_lrat",
+    "certify_vdw_lrat",
+    "cube_and_conquer_certify_lrat",
+    "encode_php_cnf",
+    "run_capability_proof_factory",
+    "solve_and_certify_lrat",
+    "verify_with_vl64_micro_proof",
+])

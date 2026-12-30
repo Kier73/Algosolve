@@ -32,16 +32,20 @@ endif
 CFLAGS ?= -O3 -march=native -funroll-loops -fno-math-errno -Wall -Wextra
 LIBS = -lm $(OPENMP_LIBS)
 TARGET = algosolve/libalgosolve.$(LIB_EXT)
+LRAT_TARGET = algosolve/libalgosolve_lrat.$(LIB_EXT)
 
 .PHONY: all test clean
 
-all: $(TARGET)
+all: $(TARGET) $(LRAT_TARGET)
 
 $(TARGET): src/algosolve_kernels.c
 	$(CC) $(CFLAGS) $(OPENMP_FLAGS) $(SHARED_FLAGS) $< -o $@ $(LIBS)
+
+$(LRAT_TARGET): src/algosolve_lrat.c
+	$(CC) $(CFLAGS) $(SHARED_FLAGS) $< -o $@
 
 test: all
 	$(PYTHON) tests/test_algosolve.py
 
 clean:
-	rm -f algosolve/libalgosolve.so algosolve/libalgosolve.dylib algosolve/libalgosolve.dll
+	rm -f algosolve/libalgosolve.so algosolve/libalgosolve.dylib algosolve/libalgosolve.dll algosolve/libalgosolve_lrat.so algosolve/libalgosolve_lrat.dylib algosolve/libalgosolve_lrat.dll
