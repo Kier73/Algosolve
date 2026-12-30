@@ -391,7 +391,9 @@ class RadialCascade:
             from .sat import solve_cnf_hybrid
             from .vantage_points import curvature_guided_concept_eval
 
-            v_ef = curvature_guided_concept_eval(shell.n_nodes, spec.get("clauses", []))
+            v_ef = curvature_guided_concept_eval(
+                shell.n_nodes, spec.get("clauses", []), raw_shell=shell
+            )
             if v_ef.verified and v_ef.metrics.get("r1_compression_ratio", 0.0) >= 2.0 and v_ef.artifact:
                 t_ef = time.perf_counter()
                 res_ef = solve_cnf_hybrid(v_ef.artifact["n_vars"], v_ef.artifact["clauses"])
