@@ -74,8 +74,9 @@ class BuildNativeKernels(build_ext):
         ctype = self.compiler.compiler_type
 
         if ctype == "msvc":
-            self.compiler.initialize()
-            # Try /openmp:llvm first (OpenMP 3.1+ reductions), then /openmp, then no OpenMP
+            # setuptools initializes the MSVC compiler before build_extension; calling
+            # initialize() again raises AssertionError("don't init multiple times").
+            # Try /openmp:llvm first (OpenMP 3.1+ reductions), then /openmp, then no OpenMP.
             omp_trials = [["/openmp:llvm"], ["/openmp"], []] if use_openmp else [[]]
             last_err: Exception | None = None
             for omp_flags in omp_trials:
