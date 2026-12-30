@@ -250,11 +250,15 @@ def primal_dual_repulsion_ramsey(
 def curvature_guided_concept_eval(
     n_vars: int,
     clauses: Sequence[Sequence[int]],
+    *,
+    raw_shell: Optional[Any] = None,
 ) -> VantagePointResult:
-    """Vantage Point 3: Score Extended-Frege bridge-contraction concepts by their radial
-    shell compression (radius-1 shell area drop & max A(R)/V(R) reduction)."""
+    """Score bridge-contraction concepts, reusing an already measured raw shell when supplied."""
     t0 = time.perf_counter()
-    raw_shell = measure_shell_curvature({"n_vars": n_vars, "clauses": clauses})
+    if raw_shell is None:
+        raw_shell = measure_shell_curvature({"n_vars": n_vars, "clauses": clauses})
+    elif getattr(raw_shell, "n_nodes", n_vars) != n_vars:
+        raise ValueError("raw_shell.n_nodes must match n_vars")
     syn = synthesize_relational_composition_er(n_vars, clauses)
     if not syn.get("synthesized"):
         return VantagePointResult(
