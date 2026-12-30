@@ -29,7 +29,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Kier73/VL-64
-          ref: main
+          ref: 083fb608452c828aad0467874ec26c8413f02806
           path: .deps/VL-64-main
 
       - name: Install OpenMP on macOS (Homebrew libomp)
