@@ -32,6 +32,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
+PINNED_VL64_REVISION = "083fb608452c828aad0467874ec26c8413f02806"
+PINNED_VL64_MICRO_PROOF_SHA256 = "c5c942802c9c196f00ce13e2d94806ae1802e011fc34ef2d3390510a74d3317a"
+
 from .combinatorial_symbreak import (
     encode_ramsey_cnf,
     encode_schur_cnf,
@@ -219,10 +222,18 @@ def verify_with_vl64_micro_proof(
                 (candidate for candidate in candidates if (candidate / "vld64" / "micro_proof.py").is_file()),
                 candidates[0],
             )
-    if not (vl64_src / "vld64" / "micro_proof.py").is_file():
+    micro_proof_path = vl64_src / "vld64" / "micro_proof.py"
+    if not micro_proof_path.is_file():
         raise RuntimeError(
             "VL-64 independent verifier source is unavailable; set VL64_SRC to the "
             "VL-64 repository's src directory or check out Kier73/VL-64."
+        )
+    actual_micro_proof_sha256 = hashlib.sha256(micro_proof_path.read_bytes()).hexdigest()
+    if actual_micro_proof_sha256 != PINNED_VL64_MICRO_PROOF_SHA256:
+        raise RuntimeError(
+            "VL-64 micro_proof.py digest mismatch: expected "
+            f"{PINNED_VL64_MICRO_PROOF_SHA256}, got {actual_micro_proof_sha256}; "
+            f"expected source revision {PINNED_VL64_REVISION}."
         )
     if str(vl64_src) not in sys.path:
         sys.path.insert(0, str(vl64_src))
