@@ -1,0 +1,276 @@
+{
+  "compatibility": {
+    "envelope_schema": "vl.capability-envelope.v1",
+    "platforms": [
+      "windows",
+      "linux",
+      "darwin"
+    ],
+    "python": ">=3.11"
+  },
+  "dependencies": [],
+  "executable_artifacts": [
+    {
+      "entrypoint": "algosolve.lrat_proof_factory:run_capability_proof_factory",
+      "id": "lrat_proof_factory_callable",
+      "kind": "python_callable",
+      "path": "algosolve/lrat_proof_factory.py",
+      "pythonpath": [
+        "."
+      ],
+      "sha256": "291a4bbe9c7bfd41deb6cba64fe29331053dbe790b17496ef77bd1e1c632d12c"
+    },
+    {
+      "entrypoint": [
+        "{python}",
+        "-m",
+        "algosolve.lrat_proof_factory"
+      ],
+      "id": "lrat_proof_factory_cli",
+      "kind": "cli_command",
+      "path": "algosolve/lrat_proof_factory.py",
+      "pythonpath": [
+        "."
+      ],
+      "sha256": "291a4bbe9c7bfd41deb6cba64fe29331053dbe790b17496ef77bd1e1c632d12c"
+    },
+    {
+      "entrypoint": "algo_lrat_cdcl_solve",
+      "id": "algosolve_lrat_c11_source",
+      "kind": "data_artifact",
+      "path": "src/algosolve_lrat.c",
+      "sha256": "0fe79b72c9907838484db686a55ed175f710c23ad3241337c2fce480f9c4c5d4"
+    },
+    {
+      "entrypoint": "algosolve.combinatorial_symbreak:encode_ramsey_cnf",
+      "id": "combinatorial_symbreak_module",
+      "kind": "python_module",
+      "path": "algosolve/combinatorial_symbreak.py",
+      "pythonpath": [
+        "."
+      ],
+      "sha256": "ad07acaebfafa3d130178aff8fb0f604ffd2d8a0bcd9ddc9ba4086d2585f7388"
+    }
+  ],
+  "identity": "algosolve.lrat-symbreak-proof-factory",
+  "input_contract": {
+    "properties": {
+      "clauses": {
+        "items": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "type": "array"
+      },
+      "emit_deletions": {
+        "type": "boolean"
+      },
+      "family": {
+        "enum": [
+          "ramsey",
+          "schur",
+          "vdw",
+          "php",
+          "cnf"
+        ],
+        "type": "string"
+      },
+      "holes": {
+        "min": 1,
+        "type": "integer"
+      },
+      "k1": {
+        "min": 2,
+        "type": "integer"
+      },
+      "k2": {
+        "min": 2,
+        "type": "integer"
+      },
+      "k_colors": {
+        "min": 1,
+        "type": "integer"
+      },
+      "n": {
+        "min": 1,
+        "type": "integer"
+      },
+      "n_vars": {
+        "min": 1,
+        "type": "integer"
+      },
+      "n_verts": {
+        "min": 2,
+        "type": "integer"
+      },
+      "pigeons": {
+        "min": 1,
+        "type": "integer"
+      },
+      "s_red": {
+        "min": 2,
+        "type": "integer"
+      },
+      "t_blue": {
+        "min": 2,
+        "type": "integer"
+      },
+      "verify_vl64": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "family"
+    ],
+    "schema": "vl.contract.v1",
+    "type": "object"
+  },
+  "intention": {
+    "domain": "combinatorial-certification",
+    "goal": "Synthesize and dual-verify symmetry-broken C11 CDCL / Cube-and-Conquer LRAT UNSAT proofs for Ramsey, Schur, Van der Waerden, PHP, and general CNF benchmarks.",
+    "operations": [
+      "certify_combinatorial_lrat",
+      "emit_lrat_proof",
+      "cube_and_conquer_lrat"
+    ],
+    "tags": [
+      "ramsey",
+      "schur",
+      "van-der-waerden",
+      "php",
+      "lrat",
+      "symmetry-breaking",
+      "cube-and-conquer",
+      "cdcl"
+    ]
+  },
+  "invariants": [
+    {
+      "description": "Combinatorial verdict is strictly backed by raw-verified witness or VL-64-verified LRAT proof",
+      "field": "certified",
+      "id": "inv.certified_true",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "description": "Canonical DIMACS CNF SHA-256",
+      "field": "cnf_sha256",
+      "id": "inv.cnf_sha256",
+      "op": "sha256_hex"
+    },
+    {
+      "description": "Canonical LRAT proof SHA-256",
+      "field": "lrat_sha256",
+      "id": "inv.lrat_sha256",
+      "op": "sha256_hex"
+    },
+    "Symmetry-breaking soundness: group-orbit predicates preserve exact SAT/UNSAT equisatisfiability (certified in VLMath)"
+  ],
+  "output_contract": {
+    "properties": {
+      "certified": {
+        "type": "boolean"
+      },
+      "cnf_sha256": {
+        "max_length": 64,
+        "min_length": 64,
+        "type": "string"
+      },
+      "conflicts": {
+        "min": 0,
+        "type": "integer"
+      },
+      "core_formula_clauses": {
+        "min": 0,
+        "type": "integer"
+      },
+      "deletions": {
+        "min": 0,
+        "type": "integer"
+      },
+      "dimacs_cnf": {
+        "min_length": 1,
+        "type": "string"
+      },
+      "family": {
+        "min_length": 1,
+        "type": "string"
+      },
+      "lrat_proof": {
+        "type": "string"
+      },
+      "lrat_sha256": {
+        "max_length": 64,
+        "min_length": 64,
+        "type": "string"
+      },
+      "lrat_steps": {
+        "min": 0,
+        "type": "integer"
+      },
+      "n_clauses": {
+        "min": 0,
+        "type": "integer"
+      },
+      "n_vars": {
+        "min": 1,
+        "type": "integer"
+      },
+      "status": {
+        "enum": [
+          "SAT",
+          "UNSAT",
+          "UNKNOWN",
+          "PARTIAL_FRONTIER"
+        ],
+        "type": "string"
+      },
+      "vl64_verified": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "family",
+      "status",
+      "certified",
+      "n_vars",
+      "n_clauses",
+      "conflicts",
+      "lrat_steps",
+      "core_formula_clauses",
+      "deletions",
+      "cnf_sha256",
+      "lrat_sha256",
+      "vl64_verified",
+      "lrat_proof",
+      "dimacs_cnf"
+    ],
+    "schema": "vl.contract.v1",
+    "type": "object"
+  },
+  "provenance": {
+    "author": "Kier73 <kier73research@gmail.com>",
+    "created_at": "2026-12-29T21:00:00Z",
+    "digest_algorithm": "sha256",
+    "envelope_sha256": "226a4afe2f070a6238965f67b8d2457496cfa9528fe1d2843697cec46e49b490"
+  },
+  "resource_requirements": {
+    "deterministic": true,
+    "max_memory_bytes": 268435456,
+    "max_wall_seconds": 60,
+    "network_policy": "none"
+  },
+  "schema": "vl.capability-envelope.v1",
+  "source_repository": "algosolve",
+  "source_revision": "fcd0de3a1f1323f071381f6686f6da656451f6ca",
+  "verification_evidence": {
+    "failed_count": 0,
+    "passed": true,
+    "protocol": "Native C11 backward trimmer + VL-64 3,995 B micro_proof.py + VL-Math Lean 4.36.0 kernel rfl",
+    "status": "verified",
+    "suite": "tests/test_lrat_proof_factory.py"
+  },
+  "version": "1.0.0"
+}
