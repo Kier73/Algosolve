@@ -6,7 +6,10 @@
       "linux",
       "darwin"
     ],
-    "python": ">=3.11"
+    "python": ">=3.11",
+    "protocol_version": "vl.capability-envelope.v1",
+    "python_min": "3.11",
+    "zero_float_wire": true
   },
   "dependencies": [],
   "executable_artifacts": [
@@ -18,7 +21,8 @@
       "pythonpath": [
         "."
       ],
-      "sha256": "291a4bbe9c7bfd41deb6cba64fe29331053dbe790b17496ef77bd1e1c632d12c"
+      "sha256": "1fcd8ca5cdcbe88d67140e126cf0da120fc8d6c3543fc24ea03d7204f1d25475",
+      "size_bytes": 33205
     },
     {
       "entrypoint": [
@@ -32,14 +36,16 @@
       "pythonpath": [
         "."
       ],
-      "sha256": "291a4bbe9c7bfd41deb6cba64fe29331053dbe790b17496ef77bd1e1c632d12c"
+      "sha256": "1fcd8ca5cdcbe88d67140e126cf0da120fc8d6c3543fc24ea03d7204f1d25475",
+      "size_bytes": 33205
     },
     {
       "entrypoint": "algo_lrat_cdcl_solve",
       "id": "algosolve_lrat_c11_source",
       "kind": "data_artifact",
       "path": "src/algosolve_lrat.c",
-      "sha256": "0fe79b72c9907838484db686a55ed175f710c23ad3241337c2fce480f9c4c5d4"
+      "sha256": "0fe79b72c9907838484db686a55ed175f710c23ad3241337c2fce480f9c4c5d4",
+      "size_bytes": 37539
     },
     {
       "entrypoint": "algosolve.combinatorial_symbreak:encode_ramsey_cnf",
@@ -49,84 +55,34 @@
       "pythonpath": [
         "."
       ],
-      "sha256": "ad07acaebfafa3d130178aff8fb0f604ffd2d8a0bcd9ddc9ba4086d2585f7388"
+      "sha256": "ad07acaebfafa3d130178aff8fb0f604ffd2d8a0bcd9ddc9ba4086d2585f7388",
+      "size_bytes": 11774
     }
   ],
   "identity": "algosolve.lrat-symbreak-proof-factory",
   "input_contract": {
-    "properties": {
-      "clauses": {
-        "items": {
-          "items": {
-            "type": "integer"
-          },
-          "type": "array"
-        },
-        "type": "array"
-      },
-      "emit_deletions": {
-        "type": "boolean"
-      },
-      "family": {
-        "enum": [
-          "ramsey",
-          "schur",
-          "vdw",
-          "php",
-          "cnf"
-        ],
-        "type": "string"
-      },
-      "holes": {
-        "min": 1,
-        "type": "integer"
-      },
-      "k1": {
-        "min": 2,
-        "type": "integer"
-      },
-      "k2": {
-        "min": 2,
-        "type": "integer"
-      },
-      "k_colors": {
-        "min": 1,
-        "type": "integer"
-      },
-      "n": {
-        "min": 1,
-        "type": "integer"
-      },
-      "n_vars": {
-        "min": 1,
-        "type": "integer"
-      },
-      "n_verts": {
-        "min": 2,
-        "type": "integer"
-      },
-      "pigeons": {
-        "min": 1,
-        "type": "integer"
-      },
-      "s_red": {
-        "min": 2,
-        "type": "integer"
-      },
-      "t_blue": {
-        "min": 2,
-        "type": "integer"
-      },
-      "verify_vl64": {
-        "type": "boolean"
-      }
-    },
-    "required": [
+    "schema": "vl.contract.v1",
+    "media_type": "application/json",
+    "required_fields": [
       "family"
     ],
-    "schema": "vl.contract.v1",
-    "type": "object",
-    "media_type": "application/json"
+    "field_types": {
+      "clauses": "list",
+      "emit_deletions": "bool",
+      "family": "str",
+      "holes": "int",
+      "k1": "int",
+      "k2": "int",
+      "k_colors": "int",
+      "n": "int",
+      "n_vars": "int",
+      "n_verts": "int",
+      "pigeons": "int",
+      "s_red": "int",
+      "t_blue": "int",
+      "verify_vl64": "bool"
+    },
+    "required_invariants": []
   },
   "intention": {
     "domain": "combinatorial-certification",
@@ -148,131 +104,87 @@
     ]
   },
   "invariants": [
-    {
-      "description": "Combinatorial verdict is strictly backed by raw-verified witness or VL-64-verified LRAT proof",
-      "field": "certified",
-      "id": "inv.certified_true",
-      "op": "eq",
-      "value": true
-    },
-    {
-      "description": "Canonical DIMACS CNF SHA-256",
-      "field": "cnf_sha256",
-      "id": "inv.cnf_sha256",
-      "op": "sha256_hex"
-    },
-    {
-      "description": "Canonical LRAT proof SHA-256",
-      "field": "lrat_sha256",
-      "id": "inv.lrat_sha256",
-      "op": "sha256_hex"
-    },
-    "Symmetry-breaking soundness: group-orbit predicates preserve exact SAT/UNSAT equisatisfiability (certified in VLMath)"
+    "Symmetry-breaking soundness: group-orbit predicates preserve exact SAT/UNSAT equisatisfiability (certified in VLMath)",
+    "inv.certified_true",
+    "inv.cnf_sha256",
+    "inv.lrat_sha256"
   ],
   "output_contract": {
-    "properties": {
-      "certified": {
-        "type": "boolean"
-      },
-      "cnf_sha256": {
-        "max_length": 64,
-        "min_length": 64,
-        "type": "string"
-      },
-      "conflicts": {
-        "min": 0,
-        "type": "integer"
-      },
-      "core_formula_clauses": {
-        "min": 0,
-        "type": "integer"
-      },
-      "deletions": {
-        "min": 0,
-        "type": "integer"
-      },
-      "dimacs_cnf": {
-        "min_length": 1,
-        "type": "string"
-      },
-      "family": {
-        "min_length": 1,
-        "type": "string"
-      },
-      "lrat_proof": {
-        "type": "string"
-      },
-      "lrat_sha256": {
-        "max_length": 64,
-        "min_length": 64,
-        "type": "string"
-      },
-      "lrat_steps": {
-        "min": 0,
-        "type": "integer"
-      },
-      "n_clauses": {
-        "min": 0,
-        "type": "integer"
-      },
-      "n_vars": {
-        "min": 1,
-        "type": "integer"
-      },
-      "status": {
-        "enum": [
-          "SAT",
-          "UNSAT",
-          "UNKNOWN",
-          "PARTIAL_FRONTIER"
-        ],
-        "type": "string"
-      },
-      "vl64_verified": {
-        "type": "boolean"
-      }
-    },
-    "required": [
-      "family",
-      "status",
+    "schema": "vl.contract.v1",
+    "media_type": "application/json",
+    "provided_fields": [
       "certified",
-      "n_vars",
-      "n_clauses",
+      "cnf_sha256",
       "conflicts",
-      "lrat_steps",
       "core_formula_clauses",
       "deletions",
-      "cnf_sha256",
-      "lrat_sha256",
-      "vl64_verified",
+      "dimacs_cnf",
+      "family",
       "lrat_proof",
-      "dimacs_cnf"
+      "lrat_sha256",
+      "lrat_steps",
+      "n_clauses",
+      "n_vars",
+      "status",
+      "vl64_verified"
     ],
-    "schema": "vl.contract.v1",
-    "type": "object",
-    "media_type": "application/json"
+    "field_types": {
+      "certified": "bool",
+      "cnf_sha256": "str",
+      "conflicts": "int",
+      "core_formula_clauses": "int",
+      "deletions": "int",
+      "dimacs_cnf": "str",
+      "family": "str",
+      "lrat_proof": "str",
+      "lrat_sha256": "str",
+      "lrat_steps": "int",
+      "n_clauses": "int",
+      "n_vars": "int",
+      "status": "str",
+      "vl64_verified": "bool"
+    },
+    "guaranteed_invariants": []
   },
   "provenance": {
     "author": "Kier73 <kier73research@gmail.com>",
     "created_at": "2026-12-29T21:00:00Z",
     "digest_algorithm": "sha256",
-    "envelope_sha256": "40b65e2e8ce1ee862b73f37b0392f30f6d72e19e722bf3ced498b241d8a81b79"
+    "envelope_sha256": "ea1d1eb4eb5ab110a269842df2c58d937d607391347fb0ff3bcfae60d8beb3dd",
+    "created_by": "Kier73 <kier73research@gmail.com>",
+    "lineage_kind": "atomic_peer",
+    "parent_capabilities": [],
+    "supersedes": null
   },
   "resource_requirements": {
     "deterministic": true,
     "max_memory_bytes": 268435456,
     "max_wall_seconds": 60,
-    "network_policy": "none"
+    "network_policy": "none",
+    "max_memory_mb": 256,
+    "max_time_ms": 60000,
+    "network_required": false,
+    "external_packages": []
   },
   "schema": "vl.capability-envelope.v1",
   "source_repository": "algosolve",
-  "source_revision": "fcd0de3a1f1323f071381f6686f6da656451f6ca",
+  "source_revision": "34f9d01003ed013f133c20d112584e8500d18a49",
   "verification_evidence": {
     "failed_count": 0,
     "passed": true,
     "protocol": "Native C11 backward trimmer + VL-64 3,995 B micro_proof.py + VL-Math Lean 4.36.0 kernel rfl",
-    "status": "verified",
-    "suite": "tests/test_lrat_proof_factory.py"
+    "status": "VERIFIED",
+    "suite": "tests/test_lrat_proof_factory.py",
+    "verifier": "GitHub Actions Algosolve CI",
+    "workflow": "CI",
+    "workflow_run_id": 52777050329,
+    "source_revision": "34f9d01003ed013f133c20d112584e8500d18a49",
+    "result": "success",
+    "checks_passed": 6,
+    "test_vectors": [
+      "tests/test_lrat_proof_factory.py"
+    ],
+    "evidence_digest": "f65319f40faab9a77f381c9c6e760296da733c64f2b0f3e69a8faf5019e72392"
   },
   "version": "1.0.0"
 }
