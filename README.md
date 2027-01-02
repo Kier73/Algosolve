@@ -14,7 +14,7 @@ AlgoSolve compiles and runs C11+OpenMP and Python solvers for Boolean satisfiabi
 
 - Runs the `RadialCascade` router (`algosolve/radial_cascade.py`) across 20 registered solver perspectives (`Perspective1` through `Perspective19` plus `meta_loop_perspective`).
 - Compiles native C11+OpenMP frontier kernels (`src/algosolve_kernels.c`) for ProbSAT, survey-propagation decimation, NAE-3 peeling, flip-graph tensor search, tabu-mirror Ramsey coloring, and spin-glass cascades.
-- Refutes Pigeonhole Principle instances with exact rational Delsarte-Krawtchouk certificates (`delsarte_krawtchouk_refute`) and emits symmetry-breaking LRAT proofs (`algosolve/proof_factory.py`).
+- Refutes Pigeonhole Principle instances with exact rational Delsarte-Krawtchouk certificates (`delsarte_krawtchouk_refute`) and emits symmetry-breaking LRAT proofs (`algosolve/lrat_proof_factory.py`).
 - Checks every returned model, coloring, tensor rank decomposition, and UNSAT proof under a fail-closed Kleene K3 verification gate before output.
 - Updates strategy selection weights with `InvariantRuntimeCalibrator` (`algosolve/routing_calibrator.py`) and logs unseen obstructions in `InvariantTaxonomy`.
 - Exports Virtual Layer and `VL-Math` bridges (`algosolve/vl_bridge.py`, `algosolve/sv_bridge.py`) and the 15-key capability manifest (`capabilities/algosolve.lrat-symbreak-proof-factory.capability.json`).
